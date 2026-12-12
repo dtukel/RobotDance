@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+cache/
+checkpoints/
+results/
+uploads/
+figs/
+*.log
+*.wav
+*.mp3
+*.mp4
+*.npz
+*.pt
+# Mitsubishi CAD data is not redistributed
+*mesh*.js
