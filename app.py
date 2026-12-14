@@ -1,9 +1,9 @@
-"""DansGenerator app: choose a song or a video, the trained model generates an RV-7FL dance, the CAD robot dances to it.
+"""DansGenerator app: choose a song or a video, the trained model generates an RV-7FL dance, the robot model dances to it.
 
     py -3.12 app.py [--port 8770]      ->  http://localhost:8770/       (or double-click DansGenerator_baslat.cmd)
 
-Local only (binds 127.0.0.1). Uploaded files stay in uploads/ on this computer. The RV-7FL shapes come from the local
-Mitsubishi CAD export (sim/results/player/data/rv7fl_mesh.js, LOCAL ONLY, not for redistribution).
+Local only (binds 127.0.0.1). Uploaded files stay in uploads/ on this computer.
+Robot shapes: Mitsubishi CAD built locally (cad/make_cad_mesh.py, LOCAL ONLY, never distributed) or web/rv7fl_simple_mesh.js.
 """
 import argparse
 import json
@@ -23,7 +23,10 @@ DANS = HERE.parent
 WEB = HERE / "web"
 UP = HERE / "uploads"
 RES = HERE / "results"
-MESH = DANS / "sim" / "results" / "player" / "data" / "rv7fl_mesh.js"
+# robot shapes for the viewer: Mitsubishi CAD built locally by cad/make_cad_mesh.py (never distributed), else the
+# simplified shapes of web/rv7fl_simple_mesh.js
+MESHES = [HERE / "cad" / "local" / "rv7fl_mesh.js", DANS / "sim" / "results" / "player" / "data" / "rv7fl_mesh.js",
+          WEB / "rv7fl_simple_mesh.js"]
 AUDIO_EXT = {".wav", ".mp3", ".flac", ".ogg", ".m4a", ".aac", ".wma"}
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v"}
 TEST_MUSIC = ["mBR0", "mPO1", "mLO2", "mMH3", "mLH4", "mKR2", "mJS3", "mJB5", "mHO5", "mWA0"]
@@ -73,7 +76,10 @@ def dancers(music):
     """AIST++ dances of one AIST song (all sequences of the training data, also those of the test songs)"""
     if not _DANCERS:
         import numpy as np
-        Z = np.load(HERE / "cache" / "dataset_v4.npz")
+        f = HERE / "cache" / "dataset_v4.npz"
+        if not f.exists():                               # AIST++ data not installed: no dancer panel
+            return []
+        Z = np.load(f)
         meta, off = json.loads(str(Z["meta"])), Z["off"]
         for j, x in enumerate(meta):
             _DANCERS.setdefault(x["music"], []).append(dict(
@@ -90,7 +96,7 @@ def keypoints(seq):
     dancers("")
     if not any(seq == d["seq"] for L in _DANCERS.values() for d in L):
         raise ValueError("unknown sequence")
-    sys.path.insert(0, str(DANS / "sim"))
+    sys.path[:0] = [str(DANS / "sim"), str(HERE / "reproduce")]
     from dancesim import aist
     K = np.asarray(aist.load_keypoints(seq), float)[::2]
     return dict(fps=30, kp=np.round(1000 * K.reshape(len(K), -1)).astype(int).tolist())
@@ -182,8 +188,9 @@ class H(BaseHTTPRequestHandler):
         if u.path in ("/", "/index.html"):
             return self._file(WEB / "index.html")
         if u.path == "/mesh.js":
-            if MESH.exists():
-                return self._file(MESH)
+            for m in MESHES:
+                if m.exists():
+                    return self._file(m)
             b = b"window.RVMESH=null;"
             self.send_response(200)
             self.send_header("Content-Type", "text/javascript")

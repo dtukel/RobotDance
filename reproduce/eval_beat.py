@@ -8,6 +8,8 @@ For each song and seed the same model output is post-processed twice (model only
   j1_ptp     J1 range (the spatial sweeps must survive the beat layer)
 Writes results/eval_beat.json.
 """
+import sys as _sys, pathlib as _pl  # noqa: E401  (run from anywhere: repo root and reproduce/ on the path)
+_sys.path[:0] = [str(_pl.Path(__file__).resolve().parents[1]), str(_pl.Path(__file__).resolve().parent)]
 import argparse
 import json
 from pathlib import Path
@@ -17,7 +19,7 @@ import numpy as np
 import generate as G
 from dg import audio, robot
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parents[1]                # repository root
 TEST = ["mBR0", "mPO1", "mLO2", "mMH3", "mLH4", "mKR2", "mJS3", "mJB5", "mHO5", "mWA0"]
 
 

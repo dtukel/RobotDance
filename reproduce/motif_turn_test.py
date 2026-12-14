@@ -3,6 +3,8 @@ video: number and kinds of developments, the turns (J1 travel, duration, speed),
 
     py -3.12 motif_turn_test.py
 """
+import sys as _sys, pathlib as _pl  # noqa: E401  (run from anywhere: repo root and reproduce/ on the path)
+_sys.path[:0] = [str(_pl.Path(__file__).resolve().parents[1]), str(_pl.Path(__file__).resolve().parent)]
 import numpy as np
 
 import generate as G

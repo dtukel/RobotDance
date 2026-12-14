@@ -1,7 +1,8 @@
 __pycache__/
 *.pyc
 cache/
-checkpoints/
+checkpoints/*
+!checkpoints/dance_diffusion.pt
 results/
 uploads/
 figs/
@@ -10,6 +11,9 @@ figs/
 *.mp3
 *.mp4
 *.npz
-*.pt
-# Mitsubishi CAD data is not redistributed
+# Mitsubishi CAD data and anything built from it: local only, never committed
+cad/local/
 *mesh*.js
+!web/rv7fl_simple_mesh.js
+*.stp
+*.step

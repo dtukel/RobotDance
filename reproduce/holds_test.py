@@ -1,3 +1,5 @@
+import sys as _sys, pathlib as _pl  # noqa: E401  (run from anywhere: repo root and reproduce/ on the path)
+_sys.path[:0] = [str(_pl.Path(__file__).resolve().parents[1]), str(_pl.Path(__file__).resolve().parent)]
 import sys
 import numpy as np
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))

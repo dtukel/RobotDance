@@ -8,6 +8,8 @@ Ten held-out songs x seeds (and the 50 training songs x 1 seed, in-sample) are g
 Variants: raw network output (no post-processing) and the proposed method (model + CPG, post-processed).
 Writes results/laban_model_<tag>.json.
 """
+import sys as _sys, pathlib as _pl  # noqa: E401  (run from anywhere: repo root and reproduce/ on the path)
+_sys.path[:0] = [str(_pl.Path(__file__).resolve().parents[1]), str(_pl.Path(__file__).resolve().parent)]
 import argparse
 import json
 from pathlib import Path
@@ -20,7 +22,7 @@ import generate as G
 from dg import audio, laban
 from laban_analysis import eta2
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parents[1]                # repository root
 
 
 def main():

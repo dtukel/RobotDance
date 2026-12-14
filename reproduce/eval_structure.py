@@ -16,6 +16,8 @@ Measures (repeated passages from dg.repeat, as in Section V-D):
   lock2, v/a use, diversity (mean |q_i - q_j| over seed pairs, deg)
 -> results/eval_structure.json        py -3.12 eval_structure.py
 """
+import sys as _sys, pathlib as _pl  # noqa: E401  (run from anywhere: repo root and reproduce/ on the path)
+_sys.path[:0] = [str(_pl.Path(__file__).resolve().parents[1]), str(_pl.Path(__file__).resolve().parent)]
 import json
 
 import numpy as np

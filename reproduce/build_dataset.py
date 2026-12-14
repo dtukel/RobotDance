@@ -7,6 +7,8 @@ The ten test songs (one per genre, the AIST++ cross-modal test music) are held o
 used for training, so they are music the model has never heard. Writes cache/dataset.npz (local only: derived from
 AIST++ keypoints, CC BY 4.0, and the AIST Dance DB music features; do not redistribute the music).
 """
+import sys as _sys, pathlib as _pl  # noqa: E401  (run from anywhere: repo root and reproduce/ on the path)
+_sys.path[:0] = [str(_pl.Path(__file__).resolve().parents[1]), str(_pl.Path(__file__).resolve().parent)]
 import json
 import sys
 import time
@@ -14,8 +16,8 @@ from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).parent
-sys.path.insert(0, str(HERE.parent / "sim"))
+HERE = Path(__file__).resolve().parents[1]                # repository root
+sys.path.insert(0, str(HERE / "reproduce"))
 from dancesim import aist  # noqa: E402
 from dg import audio, retarget  # noqa: E402
 

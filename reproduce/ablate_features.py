@@ -11,6 +11,8 @@ Per condition:
   change       mean |q - q_full| per joint [deg] of the raw output, same seed; seed-to-seed difference for scale
 Writes results/ablate_features.json.
 """
+import sys as _sys, pathlib as _pl  # noqa: E401  (run from anywhere: repo root and reproduce/ on the path)
+_sys.path[:0] = [str(_pl.Path(__file__).resolve().parents[1]), str(_pl.Path(__file__).resolve().parent)]
 import argparse
 import json
 import time
@@ -24,7 +26,7 @@ import generate as G
 from dg import audio, laban
 from eval_paper import coupling
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parents[1]                # repository root
 GROUPS = {
     "full": [],
     "mel (32)": list(range(0, 32)),

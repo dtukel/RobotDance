@@ -21,7 +21,7 @@ from scipy.signal import stft
 
 from .dancer import features_from_coco17, _intervals_mask
 
-DATA_ROOT = os.environ.get("DANS_DATA", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data"))
+DATA_ROOT = os.environ.get("DANS_DATA", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "data"))
 FPS = 60.0
 TWO_PI = 2 * np.pi
 

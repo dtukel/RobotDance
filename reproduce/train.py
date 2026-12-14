@@ -7,6 +7,8 @@ Windows of 10 s (300 frames, 30 fps; shorter sequences padded and masked) are dr
 left-right mirroring (J1, J4, J6 change sign) doubles the data. The checkpoint (model + normalisation) goes to
 checkpoints/dance_diffusion.pt every 1000 steps; the loss on the held-out test music is logged.
 """
+import sys as _sys, pathlib as _pl  # noqa: E401  (run from anywhere: repo root and reproduce/ on the path)
+_sys.path[:0] = [str(_pl.Path(__file__).resolve().parents[1]), str(_pl.Path(__file__).resolve().parent)]
 import argparse
 import json
 import time
@@ -17,7 +19,7 @@ import torch
 
 from dg.model import DanceDiffusion
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parents[1]                # repository root
 W = 300                     # 10 s: a whole 8-bar phrase at 96 BPM and more
 MIN_LEN = 90
 MIRROR = np.array([-1, 1, 1, -1, 1, -1], np.float32)

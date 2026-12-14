@@ -1,91 +1,87 @@
 # RobotDance
 
-Code for the paper **"From Human Dancers to Industrial Robot Arms: Learning Dance via Diffusion and a Beat-Locked
-Oscillator"** (D. (Bilgin) Tükel, ORCID [0000-0001-5288-5996](https://orcid.org/0000-0001-5288-5996), submitted to IEEE
-Access).
+Dance generator of the paper
 
-A music-conditioned diffusion model learns dance from the AIST++ database directly in the joint space of a six-axis
-industrial arm (Mitsubishi RV-7FL). A beat-locked phase oscillator (central pattern generator) adds the accents on the
-beat, a speed- and acceleration-limited tracker keeps every trajectory within the joint limits, and optional rule-based
-layers from dance composition add holds, chorus repetition, motif development, a final pose and a ballet turn.
-All results of the paper are in simulation.
+> D. (Bilgin) Tükel, "From Human Dancers to Industrial Robot Arms: Learning Dance via Diffusion and a Beat-Locked
+> Oscillator," *IEEE Access*, submitted, 2026. ORCID [0000-0001-5288-5996](https://orcid.org/0000-0001-5288-5996)
+
+Give it a piece of music (or a video with sound) and it generates a dance for a six-axis industrial arm (Mitsubishi
+RV-7FL) and shows the robot dancing to the music in your browser. A music-conditioned diffusion model, trained on the
+AIST++ dances, gives the movement; a beat-locked oscillator (central pattern generator) adds the accents on the beat;
+a speed- and acceleration-limited filter keeps every joint within its limits; optional rule-based layers add holds,
+chorus repetition, motifs, figures, use of the stage and a final pose. Everything runs locally, on the CPU.
+
+## Quick start (Windows)
+
+1. Install Python 3.12 (https://www.python.org) and, for MP3 or video files, `ffmpeg` on the PATH.
+2. Download this repository (green **Code** button → *Download ZIP*, or `git clone`) and, in its folder, run once:
+   ```
+   py -3.12 -m pip install -r requirements.txt
+   ```
+3. Double-click **`DansGenerator_baslat.cmd`**. The browser opens http://localhost:8770 ; choose a music or video file,
+   press generate, then play. The interface is in Turkish or English.
+
+On Linux or macOS: `python3 app.py`.
+
+Each dance is saved in `results/<job>/`: the joint trajectory `dance_joints_30Hz.csv` (deg, 30 Hz), the TCP path
+`dance_tcp_30Hz.csv` (mm, base frame) and a report. The trajectories respect the joint, speed and acceleration limits
+of the RV-7FL used in the paper; they have **not** been run on a physical robot, and no robot controller program is
+generated. Check any trajectory in the robot maker's simulator before using it on a real robot.
+
+## The robot in the viewer
+
+The repository draws a **simplified RV-7FL-like robot** made only from the link dimensions (`web/rv7fl_simple_mesh.js`,
+made by `cad/make_simple_mesh.py`). It is not Mitsubishi's CAD data.
+
+To see the real robot shape, download the RV-7FL 3-D CAD data (STEP) yourself from Mitsubishi Electric (FA product
+site, or the RT ToolBox3 package: `3D CAD/F Series/rv-7fl_rev_B_step.zip`), unzip it into `cad/local/` and run
+
+```
+py -3.12 -m pip install cadquery-ocp
+py -3.12 cad/make_cad_mesh.py
+```
+
+This builds `cad/local/rv7fl_mesh.js` on your computer, and the viewer uses it from then on. The CAD data and the
+converted shapes are Mitsubishi's: they are ignored by git and must not be redistributed.
 
 ## Contents
 
 | Path | Purpose |
 |---|---|
-| `dg/retarget.py` | Teacher mapping: 17 COCO keypoints of the dancer → six robot joints (Section III) |
-| `dg/audio.py` | 44 music features per frame, beat tracker, sections (Section IV-A) |
-| `dg/model.py` | Two-stream diffusion transformer, 1.48 M parameters (Section IV-B) |
-| `dg/robot.py` | RV-7FL kinematics, joint limits, limit filter (tracker of Proposition 1), floor check (Section V-C) |
-| `dg/motif.py`, `dg/repeat.py` | Choreographic layers: motif development, final pose, turn; chorus repetition (Section V-D) |
-| `dg/figures.py`, `dg/stage.py` | Choreographic layers: named dance figures; use of the whole stage (Section V-D) |
-| `dg/laban.py` | Computable Laban descriptors (Section VI) |
-| `dancesim/aist.py` | AIST++ / AIST Dance DB loaders |
-| `build_dataset.py` | Retargets all AIST++ dances and extracts the music features → `cache/` |
-| `train.py` | Trains the diffusion model → `checkpoints/` |
-| `generate.py` | Generates a dance for any music or video file (CPG, limits, layers; standard or structure-aware sampling) |
-| `app.py`, `web/` | Local web interface (http://localhost:8770) |
-| `eval_paper.py`, `evaluate.py`, `eval_beat.py`, `end_check.py` | Table IV, Table VI, Figs. 4–6, Section VII-E |
-| `laban_analysis.py`, `laban_model.py`, `eval_v4.py` | Table V (Laban analysis, single- vs two-stream model) |
-| `pause_analysis.py`, `holds_where.py`, `eval_choreo.py` | Holds of the dancers, Table VII (choreographic layers) |
-| `eval_v6_layers.py`, `eval_v6_extra.py`, `make_fig_v6.py` | Table VII column "Fig. + stage", Fig. 8 |
-| `eval_structure.py` | Table VIII: musical structure, standard vs. structure-aware sampling vs. rule-based (Section VII-H) |
-| `eval_v5.py`, `ablate_features.py` | Music dependence of the two-stream model, feature ablation |
-| `chorus_test.py`, `holds_test.py`, `final_pose_test.py`, `motif_turn_test.py` | Checks of the individual layers |
-| `make_paper_figs.py`, `make_fig_v6.py`, `paper/make_arch_fig.py` | Figures of the paper |
+| `DansGenerator_baslat.cmd`, `app.py`, `web/` | Launcher and local web interface (binds 127.0.0.1 only) |
+| `generate.py` | Generates a dance for a music or video file (`python generate.py song.mp3 --seed 0`) |
+| `checkpoints/dance_diffusion.pt` | Trained two-stream diffusion model of the paper (v5, 15 000 steps; weights and normalisation only) |
+| `dg/` | Music features and beat tracker, diffusion model, robot kinematics and limit filter, choreographic layers |
+| `cad/` | Simplified robot shapes; converter for your own Mitsubishi CAD download |
+| `reproduce/` | Training and evaluation code of the paper (needs the AIST++ data; see `reproduce/README.md`) |
 
-## Data (not included)
+## Model and data licences
 
-The repository contains code only. Download the data yourself and place it **next to** the repository folder:
+The model was trained on the 3-D keypoints of **AIST++** (CC BY 4.0) with music of the **AIST Dance Video Database**.
+The model is provided for research and education only. No AIST++ data and no AIST music are included in this
+repository. If you use the model or the code, please cite the paper above and:
 
-```
-<parent>/
-  RobotDance/                      this repository
-  data/
-    aistpp/keypoints3d/*.pkl       AIST++ 3-D keypoints
-    aistpp/ignore_list.txt         AIST++ ignore list
-    aist_audio/mBR0.wav, ...       music of the AIST Dance Video Database, one WAV per music ID
-```
+- R. Li, S. Yang, D. A. Ross, and A. Kanazawa, "AI choreographer: Music conditioned 3D dance generation with AIST++,"
+  in *Proc. IEEE/CVF Int. Conf. Comput. Vis. (ICCV)*, 2021, pp. 13401–13412.
+- S. Tsuchida, S. Fukayama, M. Hamasaki, and M. Goto, "AIST Dance Video Database: Multi-genre, multi-dancer, and
+  multi-camera database for dance information processing," in *Proc. 20th Int. Soc. Music Inf. Retrieval Conf.
+  (ISMIR)*, 2019, pp. 501–510.
 
-or set the environment variable `DANS_DATA` to the `data` folder.
-
-- AIST++ annotations: https://google.github.io/aistplusplus_dataset/ (CC BY 4.0).
-- AIST Dance Video Database music: https://aistdancedb.ongaaccel.jp/ (obtain it from the provider; it is not
-  redistributed here).
-
-The Mitsubishi CAD shapes used for the robot drawings are not included; the web interface and Fig. 7 fall back to a
-stick model (or skip the figure) without them. The trained model and generated trajectories are available from the
-author on reasonable request.
-
-## Usage
-
-Python 3.12, CPU only (`pip install -r requirements.txt`; `ffmpeg` on the PATH for non-WAV files and videos).
-
-```bash
-python build_dataset.py --out dataset_v5.npz --beat-fc 4.0 --teacher5   # teacher retargeting + music features
-python train.py --data dataset_v5.npz --streams 2              # 15 000 steps, about 2.4 h on four CPU threads
-python generate.py song.mp3 --seed 0 --guidance 2              # results/song_s0/dance_joints_30Hz.csv, dance_tcp_30Hz.csv
-python app.py                                                  # local web interface
-python eval_paper.py --seeds 3                                 # numbers of Table IV
-python eval_structure.py                                       # numbers of Table VIII
-```
-
-The ten AIST++ test songs (mBR0, mPO1, mLO2, mMH3, mLH4, mKR2, mJS3, mJB5, mHO5, mWA0) are held out from training.
-Sampling is deterministic for a given seed and number of threads; the paper uses seeds 0, 1 and 2.
-
-No robot controller program is generated; the joint trajectories (30 Hz) have not been executed on a physical robot.
+Use music that you have the right to use. Mitsubishi, MELFA and RV-7FL are names of Mitsubishi Electric Corporation;
+this project is not affiliated with or endorsed by Mitsubishi Electric.
 
 ## Citation
 
-If you use this code, please cite the paper (citation details will be added after publication) and the AIST++ and
-AIST Dance Video Database papers:
-
-- R. Li, S. Yang, D. A. Ross, and A. Kanazawa, "AI choreographer: Music conditioned 3D dance generation with AIST++,"
-  ICCV 2021.
-- S. Tsuchida, S. Fukayama, M. Hamasaki, and M. Goto, "AIST Dance Video Database: Multi-genre, multi-dancer, and
-  multi-camera database for dance information processing," ISMIR 2019.
+```bibtex
+@article{tukel_robotdance,
+  author  = {Dilek (Bilgin) T{\"u}kel},
+  title   = {From Human Dancers to Industrial Robot Arms: Learning Dance via Diffusion and a Beat-Locked Oscillator},
+  journal = {IEEE Access},
+  note    = {submitted},
+  year    = {2026}
+}
+```
 
 ## License
 
-MIT (see `LICENSE`).
+Code: MIT (see `LICENSE`). The trained model: research and education use, with the attribution above.

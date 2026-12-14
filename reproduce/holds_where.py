@@ -1,4 +1,6 @@
 """Where in the music do the dancers hold? (all 1363 dances, extremity speed < 0.4 x median for >= 0.2 s)"""
+import sys as _sys, pathlib as _pl  # noqa: E401  (run from anywhere: repo root and reproduce/ on the path)
+_sys.path[:0] = [str(_pl.Path(__file__).resolve().parents[1]), str(_pl.Path(__file__).resolve().parent)]
 import json, sys
 import numpy as np
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))

@@ -4,6 +4,8 @@
   full     the same + named dance figures (dg/figures.py) + use of the whole stage (dg/stage.py)
 Writes results/eval_v6_layers.json.     py -3.12 eval_v6_layers.py
 """
+import sys as _sys, pathlib as _pl  # noqa: E401  (run from anywhere: repo root and reproduce/ on the path)
+_sys.path[:0] = [str(_pl.Path(__file__).resolve().parents[1]), str(_pl.Path(__file__).resolve().parent)]
 import collections
 import json
 

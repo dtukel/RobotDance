@@ -13,6 +13,8 @@ Metrics per run: beat locking lock1 / lock2 against the song's own beat grid and
 jitter (mean |second difference|), flange travel (std of the flange position), seed diversity, limit use.
 Writes results/paper_eval.json and results/paper_example.npz (figure data).
 """
+import sys as _sys, pathlib as _pl  # noqa: E401  (run from anywhere: repo root and reproduce/ on the path)
+_sys.path[:0] = [str(_pl.Path(__file__).resolve().parents[1]), str(_pl.Path(__file__).resolve().parent)]
 import argparse
 import json
 import time
@@ -24,7 +26,7 @@ import evaluate as E
 import generate as G
 from dg import audio, robot
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parents[1]                # repository root
 TEST = E.TEST
 FS = audio.FPS
 

@@ -8,6 +8,8 @@ Speed signal s(t), low-passed at 6 Hz, first and last 2 s excluded:
 A pause is a stretch of at least TMIN with s < THR x median(s) of the same dance (relative, so units do not matter).
 Per dance: share of time in pauses, pauses per minute, mean pause length. Writes results/pause_analysis.json.
 """
+import sys as _sys, pathlib as _pl  # noqa: E401  (run from anywhere: repo root and reproduce/ on the path)
+_sys.path[:0] = [str(_pl.Path(__file__).resolve().parents[1]), str(_pl.Path(__file__).resolve().parent)]
 import argparse
 import json
 import sys
@@ -19,8 +21,8 @@ from scipy.signal import butter, filtfilt
 import generate as G
 from dg import audio, robot
 
-HERE = Path(__file__).parent
-sys.path.insert(0, str(HERE.parent / "sim"))
+HERE = Path(__file__).resolve().parents[1]                # repository root
+sys.path.insert(0, str(HERE / "reproduce"))
 from dancesim import aist  # noqa: E402
 
 FS = audio.FPS

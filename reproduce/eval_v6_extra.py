@@ -1,6 +1,8 @@
 """Extra numbers for Table VII of paper v26: median stop, chorus-repeat correlation and final pose for the "full"
 setting (layers + figures + stage), and J1 range / stage sectors for the ballet setting. Same songs and seeds as
 eval_choreo.py.  -> results/eval_v6_extra.json"""
+import sys as _sys, pathlib as _pl  # noqa: E401  (run from anywhere: repo root and reproduce/ on the path)
+_sys.path[:0] = [str(_pl.Path(__file__).resolve().parents[1]), str(_pl.Path(__file__).resolve().parent)]
 import json
 
 import numpy as np

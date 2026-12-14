@@ -4,6 +4,8 @@ limits. Writes results/chorus_test.log via stdout.
 
     py -3.12 chorus_test.py
 """
+import sys as _sys, pathlib as _pl  # noqa: E401  (run from anywhere: repo root and reproduce/ on the path)
+_sys.path[:0] = [str(_pl.Path(__file__).resolve().parents[1]), str(_pl.Path(__file__).resolve().parent)]
 import numpy as np
 
 import generate as G

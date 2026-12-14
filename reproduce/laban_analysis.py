@@ -11,6 +11,8 @@ Per descriptor (dg.laban):
   r_song      Spearman correlation of the song means dancer vs teacher (60 songs)
 Writes results/laban_seq.npz (per-sequence descriptors) and results/laban_analysis.json / .md.
 """
+import sys as _sys, pathlib as _pl  # noqa: E401  (run from anywhere: repo root and reproduce/ on the path)
+_sys.path[:0] = [str(_pl.Path(__file__).resolve().parents[1]), str(_pl.Path(__file__).resolve().parent)]
 import json
 import sys
 import time
@@ -21,8 +23,8 @@ from scipy.stats import rankdata, spearmanr
 
 from dg import laban
 
-HERE = Path(__file__).parent
-sys.path.insert(0, str(HERE.parent / "sim"))
+HERE = Path(__file__).resolve().parents[1]                # repository root
+sys.path.insert(0, str(HERE / "reproduce"))
 from dancesim import aist  # noqa: E402
 
 

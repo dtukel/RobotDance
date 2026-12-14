@@ -9,6 +9,8 @@ For each test song:
   swapped   the generated dance of song i scored against the beats of song i+1 (other music)
 Writes results/evaluation.json and prints a table.
 """
+import sys as _sys, pathlib as _pl  # noqa: E401  (run from anywhere: repo root and reproduce/ on the path)
+_sys.path[:0] = [str(_pl.Path(__file__).resolve().parents[1]), str(_pl.Path(__file__).resolve().parent)]
 import argparse
 import json
 from pathlib import Path
@@ -19,7 +21,7 @@ from scipy.signal import butter, filtfilt
 import generate as G
 from dg import audio, robot
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parents[1]                # repository root
 TEST = ["mBR0", "mPO1", "mLO2", "mMH3", "mLH4", "mKR2", "mJS3", "mJB5", "mHO5", "mWA0"]
 DATA = HERE.parent / "data"
 
