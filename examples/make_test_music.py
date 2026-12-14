@@ -1,9 +1,11 @@
-"""Synthetic test music (no copyright, made by this script): drums, bass and chords with a verse-chorus form,
-so that the beat tracker, the section detection and the chorus repetition have something to work on.
+"""Synthetic test music (no copyright, made by this script).
 
-    python examples/make_test_music.py [out.wav] [--bpm 120] [--seed 0]
+    python examples/make_test_music.py [out.wav] [--bpm 120] [--seed 0]              # pop: drums, bass, chords
+    python examples/make_test_music.py ballet_waltz.wav --style ballet [--bpm 138]  # ballet waltz, no drums
 
-Form (bars of 4 beats): intro 4 | verse 8 | chorus 8 | verse 8 | chorus 8 | outro 2.
+pop, bars of 4 beats: intro 4 | verse 8 | chorus 8 | verse 8 | chorus 8 | outro 2.
+ballet waltz, bars of 3 beats: intro 4 | A 16 | B 16 | A 16 | coda 4; bass on beat 1, chords on beats 2 and 3, a
+legato melody with vibrato. Put "ballet" in the file name: the generator then picks its ballet style by itself.
 """
 import argparse
 import wave
@@ -82,13 +84,62 @@ def make(bpm=120.0, seed=0):
     return (0.9 * y / np.max(np.abs(y))).astype(np.float32)
 
 
+def note(f, n, vib=True):
+    """soft legato tone with vibrato and a few harmonics (string/flute-like)"""
+    t = np.arange(n) / FS
+    ph = 2 * np.pi * f * t + (0.004 * f / 5.5 * np.sin(2 * np.pi * 5.5 * t) if vib else 0.0) * np.minimum(1, t / 0.3)
+    y = np.sin(ph) + 0.3 * np.sin(2 * ph) + 0.12 * np.sin(3 * ph)
+    env = np.minimum(1, t / 0.08) * np.minimum(1, (n - np.arange(n)) / (0.12 * FS))
+    return y * env
+
+
+def make_ballet(bpm=138.0, seed=0):
+    beat = 60.0 / bpm
+    hz = lambda m: 440.0 * 2 ** ((m - 69) / 12)                    # noqa: E731  MIDI note -> Hz
+    # chords per bar (MIDI roots, minor flag): A in D major, B in B minor
+    A = [(50, 0), (55, 0), (57, 0), (50, 0), (52, 1), (57, 0), (50, 0), (50, 0)]
+    B = [(47, 1), (54, 0), (47, 1), (54, 0), (43, 0), (50, 0), (52, 1), (57, 0)]
+    mel_A = [[74, 78, 81], [79, 78, 76], [73, 76, 81], [78, 74, 74], [76, 79, 83], [81, 79, 76], [78, 76, 73], [74, 74, 74]]
+    mel_B = [[71, 74, 78], [78, 76, 73], [71, 74, 79], [78, 73, 73], [71, 74, 79], [78, 76, 74], [76, 79, 76], [73, 76, 81]]
+    form = [("intro", A[:4], None, 0.5), ("A", A * 2, mel_A * 2, 0.85), ("B", B * 2, mel_B * 2, 1.0),
+            ("A", A * 2, mel_A * 2, 0.85), ("coda", [(50, 0)] * 4, [[74, 0, 0], [78, 0, 0], [81, 0, 0], [86, 0, 0]], 0.7)]
+    nbars = sum(len(c) for _, c, _, _ in form)
+    N = int((nbars * 3 * beat + 2.5) * FS)
+    y = np.zeros(N)
+    bar = 0
+    for part, chords, mel, loud in form:
+        for b, (root, minor) in enumerate(chords):
+            t0 = bar * 3 * beat
+            third = root + (3 if minor else 4)
+            s = int(t0 * FS)
+            n = int(0.95 * beat * FS)
+            y[s:s + n] += 0.45 * loud * tone(hz(root - 12), n, 0.45)            # "oom"
+            for k in (1, 2):                                                  # "pah pah"
+                sk = int((t0 + k * beat) * FS)
+                ch = sum(tone(hz(m), int(0.5 * beat * FS), 0.18) for m in (root + 12, third + 12, root + 19)) / 3
+                y[sk:sk + len(ch)] += 0.22 * loud * ch
+            if mel is not None:                                               # melody, one note per beat
+                for k, m in enumerate(mel[b]):
+                    if m:
+                        sk = int((t0 + k * beat) * FS)
+                        L = int((0.98 * beat if k < 2 else 1.1 * beat) * FS)
+                        L = min(L, N - sk)
+                        y[sk:sk + L] += 0.30 * loud * note(hz(m), L)
+            bar += 1
+    end = int(bar * 3 * beat * FS)
+    y[end:end + int(2.0 * FS)] += 0.4 * sum(note(hz(m), int(2.0 * FS)) for m in (50, 62, 66, 69)) / 4
+    return (0.9 * y / np.max(np.abs(y))).astype(np.float32)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out", nargs="?", default="test_music_120bpm.wav")
-    ap.add_argument("--bpm", type=float, default=120.0)
+    ap.add_argument("--style", choices=("pop", "ballet"), default="pop")
+    ap.add_argument("--bpm", type=float, default=None, help="default 120 (pop), 138 (ballet waltz)")
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
-    y = make(a.bpm, a.seed)
+    bpm = a.bpm or (138.0 if a.style == "ballet" else 120.0)
+    y = make_ballet(bpm, a.seed) if a.style == "ballet" else make(bpm, a.seed)
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(out), "wb") as w:
@@ -96,7 +147,7 @@ def main():
         w.setsampwidth(2)
         w.setframerate(FS)
         w.writeframes((y * 32767).astype(np.int16).tobytes())
-    print(f"written {out} ({len(y) / FS:.1f} s, {a.bpm:g} BPM)")
+    print(f"written {out} ({len(y) / FS:.1f} s, {bpm:g} BPM, {a.style})")
 
 
 if __name__ == "__main__":

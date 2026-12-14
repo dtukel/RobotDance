@@ -580,10 +580,10 @@ def main():
     res["report"] = report_en(res["report"])
     out = save(res, a.out or HERE / "results" / f"{Path(a.file).stem}_s{a.seed}")
     r = res["report"]
-    print(f"tempo {r['bpm']} BPM, {r['duration_s']} s, seed {r['seed']}, beat lock {r['beat_lock2']}, "
+    print(f"style {r['style']}, tempo {r['bpm']} BPM, {r['duration_s']} s, seed {r['seed']}, beat lock {r['beat_lock2']}, "
           f"mean joint speed {r['mean_speed_deg_s']} deg/s, within joint ranges: {'yes' if r['in_range'] else 'NO'}")
     print(f"sections at {r['sections_s']} s; {len(r['repeats'])} repeated passage(s); {r['holds']} holds; "
-          f"{len(r['motifs'])} motif developments")
+          f"{len(r['motifs'])} motif developments; {len(r['turns_s'])} turn(s)")
     print("written", out)
 
 
