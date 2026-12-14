@@ -28,6 +28,18 @@ Each dance is saved in `results/<job>/`: the joint trajectory `dance_joints_30Hz
 of the RV-7FL used in the paper; they have **not** been run on a physical robot, and no robot controller program is
 generated. Check any trajectory in the robot maker's simulator before using it on a real robot.
 
+## Without the web interface (command line, Code Ocean)
+
+```
+python examples/make_test_music.py test_music_120bpm.wav      # synthetic test music, free of copyright
+python generate.py test_music_120bpm.wav --seed 0 --out results/test_s0
+```
+
+`./run` does both steps (two seeds) and writes everything to `../results` (or `$RESULTS_DIR`); it is the entry point
+of the Code Ocean capsule (PyTorch starter environment with Python 3.12, plus `scipy` from pip and, for MP3 or video
+input, `ffmpeg` from apt-get). The test music has a verse-chorus form, so the beat tracker, the section detection
+and the chorus repetition can all be seen at work.
+
 ## The robot in the viewer
 
 The repository draws a **simplified RV-7FL-like robot** made only from the link dimensions (`web/rv7fl_simple_mesh.js`,
@@ -52,6 +64,7 @@ converted shapes are Mitsubishi's: they are ignored by git and must not be redis
 | `generate.py` | Generates a dance for a music or video file (`python generate.py song.mp3 --seed 0`) |
 | `checkpoints/dance_diffusion.pt` | Trained two-stream diffusion model of the paper (v5, 15 000 steps; weights and normalisation only) |
 | `dg/` | Music features and beat tracker, diffusion model, robot kinematics and limit filter, choreographic layers |
+| `run`, `examples/make_test_music.py` | Command-line demo and Code Ocean entry point; synthetic test music |
 | `cad/` | Simplified robot shapes; converter for your own Mitsubishi CAD download |
 | `reproduce/` | Training and evaluation code of the paper (needs the AIST++ data; see `reproduce/README.md`) |
 

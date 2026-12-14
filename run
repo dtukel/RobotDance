@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Code Ocean entry point (also works on any Linux/macOS shell from the repository root):
+# makes the synthetic test music and generates two dances for it with the trained model.
+# Outputs: <results>/test_music_120bpm.wav and <results>/dance_s0, dance_s1/ (joint trajectory and TCP path
+# as CSV at 30 Hz, all data and the report in dance.json).
+set -euo pipefail
+cd "$(dirname "$0")"
+RES="${RESULTS_DIR:-../results}"
+mkdir -p "$RES"
+python -u examples/make_test_music.py "$RES/test_music_120bpm.wav" --bpm 120
+for s in 0 1; do
+  python -u generate.py "$RES/test_music_120bpm.wav" --seed "$s" --out "$RES/dance_s$s"
+done
