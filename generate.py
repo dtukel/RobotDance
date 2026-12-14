@@ -543,6 +543,29 @@ def save(res, out):
     return out
 
 
+# English for the command line (the web interface translates these itself)
+MSG_EN = [(r"^müzik okunuyor ve vuruşlar bulunuyor$", "reading the music and tracking the beats"),
+          (r"^dans üretiliyor \((\d+) s müzik, (\d+) BPM\)$", r"generating the dance (\1 s of music, \2 BPM)")]
+MOTIF_EN = {"repeat": "repeat", "mirror": "mirror (other side of the stage)", "retrograde": "retrograde", "bigger": "bigger",
+            "smaller": "smaller", "lower": "lower level", "higher": "higher level", "mirror+bigger": "mirror + bigger"}
+
+
+def msg_en(m):
+    for pat, rep in MSG_EN:
+        if re.match(pat, m):
+            return re.sub(pat, rep, m)
+    return m
+
+
+def report_en(rep):
+    """report with English names (model steps, motif developments; figures keep their English key only)"""
+    rep = dict(rep)
+    rep["model"] = str(rep.get("model", "")).replace("adım", "steps")
+    rep["motifs"] = [dict(m, name=MOTIF_EN.get(m["kind"], m["kind"])) for m in rep.get("motifs", [])]
+    rep["figures"] = [{k: v for k, v in f.items() if k != "name_tr"} for f in rep.get("figures", [])]
+    return rep
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("file")
@@ -552,10 +575,16 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--no-beat", action="store_true", help="without the CPG beat layer (model only)")
     a = ap.parse_args()
-    res = generate(a.file, a.seed, a.guidance, a.steps, progress=print, beat_layer_on=not a.no_beat)
+    res = generate(a.file, a.seed, a.guidance, a.steps, progress=lambda m: print(msg_en(m), flush=True),
+                   beat_layer_on=not a.no_beat)
+    res["report"] = report_en(res["report"])
     out = save(res, a.out or HERE / "results" / f"{Path(a.file).stem}_s{a.seed}")
-    print(json.dumps(res["report"], ensure_ascii=False))
-    print("->", out)
+    r = res["report"]
+    print(f"tempo {r['bpm']} BPM, {r['duration_s']} s, seed {r['seed']}, beat lock {r['beat_lock2']}, "
+          f"mean joint speed {r['mean_speed_deg_s']} deg/s, within joint ranges: {'yes' if r['in_range'] else 'NO'}")
+    print(f"sections at {r['sections_s']} s; {len(r['repeats'])} repeated passage(s); {r['holds']} holds; "
+          f"{len(r['motifs'])} motif developments")
+    print("written", out)
 
 
 if __name__ == "__main__":
