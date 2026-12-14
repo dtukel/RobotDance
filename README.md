@@ -1,7 +1,7 @@
 # RobotDance
 
-Code for the paper **"AI-Based Choreography Generation for Industrial Robot Arms: Learning from Human Dancers with a
-Diffusion Model and a Beat-Locked Oscillator"** (D. (Bilgin) Tükel, ORCID [0000-0001-5288-5996](https://orcid.org/0000-0001-5288-5996), submitted to IEEE
+Code for the paper **"From Human Dancers to Industrial Robot Arms: Learning Dance via Diffusion and a Beat-Locked
+Oscillator"** (D. (Bilgin) Tükel, ORCID [0000-0001-5288-5996](https://orcid.org/0000-0001-5288-5996), submitted to IEEE
 Access).
 
 A music-conditioned diffusion model learns dance from the AIST++ database directly in the joint space of a six-axis
