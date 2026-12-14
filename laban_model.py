@@ -35,7 +35,7 @@ def main():
     L = np.load(HERE / "results" / "laban_seq.npz")
     names = list(L["names"])
     dmean = {s: L["dancer"][L["songs"] == s].mean(0) for s in np.unique(L["songs"])}
-    tmean = {s: L["teacher_v3" if a.tag == "v3" else "teacher_v4"][L["songs"] == s].mean(0) for s in np.unique(L["songs"])}
+    tmean = {s: L["teacher_" + (a.tag if a.tag in ("v3", "v4", "v5") else "v4")][L["songs"] == s].mean(0) for s in np.unique(L["songs"])}
     sets = {"test": (E.TEST, a.seeds)}
     if a.train_songs:
         sets["train"] = (sorted(s for s in dmean if s not in E.TEST), 1)

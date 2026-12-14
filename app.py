@@ -42,16 +42,16 @@ def examples():
         p = DANS / "data" / "aist_audio" / f"{m}.wav"
         if p.exists():
             out.append(dict(id=f"aist:{m}", label=f"{GENRE[m[1:3]]} · {m} (eğitimde hiç duyulmadı)", kind="audio",
-                            group="AIST · test şarkıları (model hiç duymadı)"))
+                            group="AIST · test şarkıları (model hiç duymadı)", m=m, genre=GENRE[m[1:3]], g="test"))
     for m in ALL_MUSIC:
         if m not in TEST_MUSIC:
             out.append(dict(id=f"aist:{m}", label=f"{GENRE.get(m[1:3], m[1:3])} · {m} (eğitimde kullanıldı)", kind="audio",
-                            group="AIST · eğitim şarkıları"))
+                            group="AIST · eğitim şarkıları", m=m, genre=GENRE.get(m[1:3], m[1:3]), g="train"))
     for sub in ("SoloVideo", "DuetVideo"):
         d = DANS / "sim" / "results" / "player" / sub
         for p in sorted(d.glob("*")) if d.exists() else []:
             if p.suffix.lower() in VIDEO_EXT:
-                out.append(dict(id=f"vid:{sub}/{p.name}", label=f"video · {p.name}", kind="video", group="videolar"))
+                out.append(dict(id=f"vid:{sub}/{p.name}", label=f"video · {p.name}", kind="video", group="videolar", g="video"))
     return out
 
 
@@ -79,7 +79,8 @@ def dancers(music):
             _DANCERS.setdefault(x["music"], []).append(dict(
                 seq=x["seq"], frames=int(off[j + 1] - off[j]),
                 label=f"dansçı {x['seq'].split('_')[3]} · {SITU.get(x['situation'], x['situation'])} · "
-                      f"{(off[j + 1] - off[j]) / 30:.0f} s" + ("" if x.get("test") else " · eğitim verisi")))
+                      f"{(off[j + 1] - off[j]) / 30:.0f} s" + ("" if x.get("test") else " · eğitim verisi"),
+                dn=x["seq"].split("_")[3], situ=x["situation"], sec=round((off[j + 1] - off[j]) / 30), train=not x.get("test")))
     return _DANCERS.get(music, [])
 
 
@@ -223,6 +224,12 @@ class H(BaseHTTPRequestHandler):
         opts = {k: qs.get(k, ["1"])[0] != "0" for k in ("holds", "chorus", "final_pose", "motifs", "turns")}
         st = qs.get("style", ["auto"])[0]
         opts["style"] = st if st in ("auto", "ballet", "other") else "auto"
+        # v6 (experimental, default off): named figures, audience facing of J1, figure showcase
+        opts["figures"] = qs.get("figures", ["0"])[0] != "0"
+        opts["stage"] = qs.get("stage", ["0"])[0] != "0"
+        sc = qs.get("showcase", ["0"])[0]
+        opts["showcase"] = (True if sc == "all" else
+                            ["step_serpentine", "step_circular", "step_midline", "step_diagonal"] if sc == "stepseq" else False)
         if u.path == "/api/generate_example":
             try:
                 eid = qs["id"][0]

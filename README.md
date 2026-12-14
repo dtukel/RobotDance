@@ -19,17 +19,21 @@ All results of the paper are in simulation.
 | `dg/model.py` | Two-stream diffusion transformer, 1.48 M parameters (Section IV-B) |
 | `dg/robot.py` | RV-7FL kinematics, joint limits, limit filter (tracker of Proposition 1), floor check (Section V-C) |
 | `dg/motif.py`, `dg/repeat.py` | Choreographic layers: motif development, final pose, turn; chorus repetition (Section V-D) |
+| `dg/figures.py`, `dg/stage.py` | Choreographic layers: named dance figures; use of the whole stage (Section V-D) |
 | `dg/laban.py` | Computable Laban descriptors (Section VI) |
 | `dancesim/aist.py` | AIST++ / AIST Dance DB loaders |
 | `build_dataset.py` | Retargets all AIST++ dances and extracts the music features → `cache/` |
 | `train.py` | Trains the diffusion model → `checkpoints/` |
-| `generate.py` | Generates a dance for any music or video file (CPG, limits, layers) |
+| `generate.py` | Generates a dance for any music or video file (CPG, limits, layers; standard or structure-aware sampling) |
 | `app.py`, `web/` | Local web interface (http://localhost:8770) |
 | `eval_paper.py`, `evaluate.py`, `eval_beat.py`, `end_check.py` | Table IV, Table VI, Figs. 4–6, Section VII-E |
 | `laban_analysis.py`, `laban_model.py`, `eval_v4.py` | Table V (Laban analysis, single- vs two-stream model) |
 | `pause_analysis.py`, `holds_where.py`, `eval_choreo.py` | Holds of the dancers, Table VII (choreographic layers) |
+| `eval_v6_layers.py`, `eval_v6_extra.py`, `make_fig_v6.py` | Table VII column "Fig. + stage", Fig. 8 |
+| `eval_structure.py` | Table VIII: musical structure, standard vs. structure-aware sampling vs. rule-based (Section VII-H) |
+| `eval_v5.py`, `ablate_features.py` | Music dependence of the two-stream model, feature ablation |
 | `chorus_test.py`, `holds_test.py`, `final_pose_test.py`, `motif_turn_test.py` | Checks of the individual layers |
-| `make_paper_figs.py`, `paper/make_arch_fig.py` | Figures of the paper |
+| `make_paper_figs.py`, `make_fig_v6.py`, `paper/make_arch_fig.py` | Figures of the paper |
 
 ## Data (not included)
 
@@ -59,11 +63,12 @@ author on reasonable request.
 Python 3.12, CPU only (`pip install -r requirements.txt`; `ffmpeg` on the PATH for non-WAV files and videos).
 
 ```bash
-python build_dataset.py --out dataset_v4.npz --beat-fc 4.0     # teacher retargeting + music features
-python train.py --data dataset_v4.npz --streams 2              # 15 000 steps, about 2.4 h on four CPU threads
+python build_dataset.py --out dataset_v5.npz --beat-fc 4.0 --teacher5   # teacher retargeting + music features
+python train.py --data dataset_v5.npz --streams 2              # 15 000 steps, about 2.4 h on four CPU threads
 python generate.py song.mp3 --seed 0 --guidance 2              # results/song_s0/dance_joints_30Hz.csv
 python app.py                                                  # local web interface
 python eval_paper.py --seeds 3                                 # numbers of Table IV
+python eval_structure.py                                       # numbers of Table VIII
 ```
 
 The ten AIST++ test songs (mBR0, mPO1, mLO2, mMH3, mLH4, mKR2, mJS3, mJB5, mHO5, mWA0) are held out from training.

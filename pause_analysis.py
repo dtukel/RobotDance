@@ -84,7 +84,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", type=int, default=1)
     a = ap.parse_args()
-    Z = np.load(HERE / "cache" / "dataset_v4.npz")
+    Z = np.load(HERE / "cache" / "dataset_v5.npz")
     meta, off, Q = json.loads(str(Z["meta"])), Z["off"], Z["q"]
     R = {"dancer": [], "teacher_v4": [], "dancer_test": [], "teacher_test": []}
     for j, x in enumerate(meta):

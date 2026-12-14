@@ -14,46 +14,104 @@ button{padding:5px 12px;font-size:14px;cursor:pointer}
 video{max-width:480px;max-height:360px;background:#000;display:block}
 </style>
 <script src="/mesh.js" onerror="window.RVMESH=null"></script></head><body>
-<h1>DansGenerator — müzikten RV-7FL dansı (AIST++ ile eğitilmiş difüzyon modeli)</h1>
+<h1 style="display:flex;justify-content:space-between;align-items:center"><span data-i="title"></span>
+ <label style="font-size:13px;font-weight:normal"><span data-i="lang"></span> <select id="lang"><option value="tr">Türkçe</option><option value="en">English</option></select></label></h1>
 <div class="bar">
- <label>Örnek <select id="ex"><option value="">(seç)</option></select></label><button id="gex">Üret</button>
- <span style="color:#999">veya</span>
- <button id="pick">Müzik / video dosyası seç…</button><input type="file" id="file" hidden accept="audio/*,video/*,.wav,.mp3,.flac,.ogg,.m4a,.aac,.mp4,.mov,.mkv,.avi,.webm,.m4v">
- <label title="Aynı müzik için başka bir dans: tohumu değiştir">tohum <input type="number" id="seed" value="0" style="width:60px"></label>
- <label title="Müziğe bağlılık (sınıflandırıcısız yönlendirme). 1 = serbest, 2–3 = vuruşa daha bağlı">müziğe bağlılık <input type="range" id="gd" min="1" max="4" step="0.5" value="2"> <span id="gdv">2</span></label>
- <label title="Makaledeki CPG ritim osilatörü: model mekânı/duruşu verir, CPG her vuruşta yaylanma, baş sallama ve vuruşta duran yana salınım ekler"><input type="checkbox" id="cpg" checked> vuruş katmanı (CPG)</label>
+ <label><span data-i="example"></span> <select id="ex"><option value="" data-i="choose"></option></select></label><button id="gex" data-i="generate"></button>
+ <span style="color:#999" data-i="or"></span>
+ <button id="pick" data-i="pick"></button><input type="file" id="file" hidden accept="audio/*,video/*,.wav,.mp3,.flac,.ogg,.m4a,.aac,.mp4,.mov,.mkv,.avi,.webm,.m4v">
+ <label data-it="seed_t"><span data-i="seed"></span> <input type="number" id="seed" value="0" style="width:60px"></label>
+ <label data-it="gd_t"><span data-i="gd"></span> <input type="range" id="gd" min="1" max="4" step="0.5" value="2"> <span id="gdv">2</span></label>
  <span id="st"></span><span id="err"></span>
 </div>
-<div class="bar" style="font-size:13.5px"><b>Koreografi:</b>
- <label title="Bale: vuruşta J2/J3 yaylanması ve J5 baş sallaması yok, yana salınım ölçüde bir, duruş daha akıcı; promenad dönüşü yalnız balede. Otomatik: AIST Ballet Jazz ya da adında bale geçen dosyalar bale sayılır.">dans türü
-  <select id="o_style"><option value="auto">otomatik</option><option value="ballet">bale</option><option value="other">diğer (sokak dansı vb.)</option></select></label>
- <label title="Dansçılar gibi dakikada ~5 kez yarım–bir vuruş dur"><input type="checkbox" id="o_holds" checked> tutuşlar</label>
- <label title="Müzikte tekrar eden pasaj (nakarat) aynı dans cümlesiyle"><input type="checkbox" id="o_chorus" checked> nakarat tekrarı</label>
- <label title="Her cümlenin ilk 8'liği motif; sonraki 8'likler onun tekrarı, aynası, tersten hali, büyütülmüşü, başka seviyesi"><input type="checkbox" id="o_motifs" checked> motif ve gelişim</label>
- <label title="Yalnız bale türünde. Balede dansçının kendi etrafında dönüşü gibi: hazırlık, J1 ile tam tur (yaklaşık 5 s, makaledeki hız sınırı), dönüş. 35 s'den kısa parçalarda yok."><input type="checkbox" id="o_turns" checked> dönüş (promenad)</label>
- <label title="Son güçlü vuruşta durup pozu tut"><input type="checkbox" id="o_final_pose" checked> son poz</label>
+<div class="bar" style="font-size:13.5px"><b data-i="layers"></b>
+ <label data-it="cpg_t"><input type="checkbox" id="cpg" checked> <span data-i="cpg"></span></label>
+ <label data-it="choreo_t"><input type="checkbox" id="choreo" checked> <span data-i="choreo"></span></label>
+ <label data-it="style_t"><span data-i="style"></span>
+  <select id="o_style"><option value="auto" data-i="st_auto"></option><option value="ballet" data-i="st_ballet"></option><option value="other" data-i="st_other"></option></select></label>
 </div>
-<div class="bar"><button id="go" disabled>▶ Oynat</button><input type="range" id="sl" min="0" max="1" step="0.0005" value="0" style="width:420px"><span id="tm">0.0 s</span>
- <label><input type="checkbox" id="cad" checked> CAD modeli</label><label><input type="checkbox" id="trail" checked> uç izi</label>
- <a id="csv" href="#" style="display:none">eklem yörüngesi (CSV, 30 Hz)</a></div>
+<div class="bar"><button id="go" disabled data-i="play"></button><input type="range" id="sl" min="0" max="1" step="0.0005" value="0" style="width:420px"><span id="tm">0.0 s</span>
+ <label><input type="checkbox" id="cad" checked> <span data-i="cad"></span></label><label><input type="checkbox" id="trail" checked> <span data-i="trail"></span></label>
+ <a id="csv" href="#" style="display:none" data-i="csv"></a></div>
 <div class="row">
- <div class="card" style="width:360px"><div class="lab">Açıklamalar</div>
+ <div class="card" style="width:360px"><div class="lab" data-i="notes"></div>
   <div id="now" style="font-size:14px;line-height:1.5;background:#f4f7fb;border-radius:4px;padding:6px 8px;min-height:96px"></div>
   <div id="about" style="font-size:12.5px;color:#444;margin-top:6px;line-height:1.4"></div>
-  <div class="lab" id="mlab" style="margin-top:10px">Müzik</div><div id="media"></div>
-  <div class="lab" style="margin-top:10px">Üretim raporu</div><table id="rep" style="font-size:13px"></table>
-  <div class="lab" style="margin-top:10px">Önceki üretimler</div><div id="hist" style="max-height:180px;overflow:auto;font-size:13px"></div></div>
- <div class="card"><div class="lab">İnsan dansçı (AIST++ 3B iskelet, aynı müzik)</div>
-  <select id="dancer" style="display:block;width:440px;margin-bottom:4px"><option value="">(önce bir AIST şarkısı üret)</option></select>
+  <div class="lab" id="mlab" style="margin-top:10px" data-i="music"></div><div id="media"></div>
+  <div class="lab" style="margin-top:10px" data-i="report"></div><table id="rep" style="font-size:13px"></table>
+  <div class="lab" style="margin-top:10px" data-i="history"></div><div id="hist" style="max-height:180px;overflow:auto;font-size:13px"></div></div>
+ <div class="card"><div class="lab" data-i="human"></div>
+  <select id="dancer" style="display:block;width:440px;margin-bottom:4px"><option value="" data-i="dancer_first"></option></select>
   <canvas id="hv" width="440" height="530" style="display:block"></canvas></div>
- <div class="card"><div class="lab">RV-7FL (üretilen hareket · sürükleyerek döndür)</div><div style="position:relative;width:560px;height:560px"><canvas id="cv" width="560" height="560" style="position:absolute;left:0;top:0"></canvas><canvas id="gl" width="560" height="560" style="position:absolute;left:0;top:0;pointer-events:none"></canvas></div></div>
+ <div class="card"><div class="lab" data-i="robot"></div><div style="position:relative;width:560px;height:560px"><canvas id="cv" width="560" height="560" style="position:absolute;left:0;top:0"></canvas><canvas id="gl" width="560" height="560" style="position:absolute;left:0;top:0;pointer-events:none"></canvas></div></div>
 </div>
-<div class="card" style="margin-top:12px"><div class="lab">Eklem açıları [°] (ince çizgiler: vuruşlar, kesikli: müzikte bölüm değişimi)</div><canvas id="pl" width="1120" height="230"></canvas></div>
-<p style="color:#666;font-size:13px">Model yalnız AIST++ dansları (3B iskelet, CC BY 4.0) ve AIST Dance DB müzikleriyle eğitildi; dans robot eklemlerine öğretmen eşlemesiyle aktarıldı.
-Üretilen hareket RV-7FL eklem aralığında, makaledeki hız/ivme sınırlarında (Tablo 3) ve flanş tabandan ≥ 0,15 m yukarıda tutulur. Robot programı (DANCE.prg) yazılmaz.
-Seçilen dosyalar yalnızca bu bilgisayarda kalır.</p>
+<div class="card" style="margin-top:12px"><div class="lab" data-i="plot"></div><canvas id="pl" width="1120" height="230"></canvas></div>
+<p style="color:#666;font-size:13px" data-i="foot"></p>
 <script>
 const $=id=>document.getElementById(id);let D=null,az=-0.6,el=0.25,playing=false,med=null,raf=0,t0p=0,tP=0;
+// ---------- language (Turkish / English); the choice is kept in the browser
+const I18N={
+tr:{title:'DansGenerator — müzikten RV-7FL dansı (AIST++ ile eğitilmiş difüzyon modeli)',lang:'Dil',example:'Örnek',choose:'(seç)',generate:'Üret',or:'veya',pick:'Müzik / video dosyası seç…',
+ seed:'tohum',seed_t:'Aynı müzik için başka bir dans: tohumu değiştir',gd:'müziğe bağlılık',gd_t:'Müziğe bağlılık (sınıflandırıcısız yönlendirme). 1 = serbest, 2–3 = vuruşa daha bağlı',
+ layers:'Katmanlar:',cpg:'vuruş katmanı (CPG)',cpg_t:'Makaledeki CPG ritim osilatörü: model mekânı ve duruşu verir, CPG her vuruşta yaylanma, baş sallama ve vuruşta duran yana salınım ekler',
+ choreo:'koreografi katmanları',choreo_t:'Kural katmanlarının hepsi: tutuşlar (vuruşta dur), nakarat tekrarı, motif ve gelişim, promenad dönüşü (yalnız bale), son poz; v6 (deneysel, makalede yok): adlandırılmış figürler (yan adım, tekme, Paso, Samba, Vals, Jive, buz dansı twizzle, adım dizileri) ve seyirciye dönüş (J1). Kapalıysa yalnız model (+ vuruş katmanı).',
+ style:'dans türü',style_t:'Bale: vuruşta J2/J3 yaylanması ve J5 baş sallaması yok, yana salınım ölçüde bir, duruş daha akıcı; promenad dönüşü yalnız balede. Otomatik: AIST Ballet Jazz ya da adında bale geçen dosyalar bale sayılır.',
+ st_auto:'otomatik',st_ballet:'bale',st_other:'diğer (sokak dansı vb.)',play:'▶ Oynat',pause:'❚❚ Durdur',cad:'CAD modeli',trail:'TCP izi',csv:'eklem yörüngesi (CSV, 30 Hz)',
+ notes:'Açıklamalar',music:'Müzik',report:'Üretim raporu',history:'Önceki üretimler',human:'İnsan dansçı (AIST++ 3B iskelet, aynı müzik)',dancer_first:'(önce bir AIST şarkısı üret)',
+ robot:'RV-7FL (üretilen hareket · sürükleyerek döndür)',plot:'Eklem açıları [°] (ince çizgiler: vuruşlar, kesikli: müzikte bölüm değişimi)',
+ foot:'Model yalnız AIST++ dansları (3B iskelet, CC BY 4.0) ve AIST Dance DB müzikleriyle eğitildi; dans robot eklemlerine öğretmen eşlemesiyle aktarıldı. Üretilen hareket RV-7FL eklem aralığında, makaledeki hız/ivme sınırlarında (Tablo 3) ve flanş tabandan ≥ 0,15 m yukarıda tutulur. Robot programı (DANCE.prg) yazılmaz. Seçilen dosyalar yalnızca bu bilgisayarda kalır.',
+ grp_test:'AIST · test şarkıları (model hiç duymadı)',grp_train:'AIST · eğitim şarkıları',grp_video:'videolar',ex_test:'eğitimde hiç duyulmadı',ex_train:'eğitimde kullanıldı',
+ dancer:'dansçı',sBM:'temel (basic)',sFM:'ileri (advanced)',traindata:'eğitim verisi',no_music:'(veri setinde bu müzik yok)',no_dance:'(dans yok)',
+ pick_dancer:'bir dansçı seç',no_human:'bu müzik için veri setinde insan dansı yok',rec_end:'bu dansçının kaydı burada bitiyor',
+ press:'Bir şarkı seçip <b>Üret</b>e bas.',count:'sayım',eight:n=>`${n}. sekizlik`,intro:'giriş',section:'bölüm',chorus:'nakarat tekrarı',same_as:(a,b)=>`hareket ${a}–${b} s ile aynı`,
+ this_phrase:'bu cümle',repeated_at:a=>`${a} s'de tekrar edilecek`,hold:'TUTUŞ',hold_x:'(vuruşta dur)',motif_dev:'motif gelişimi',motif:'motif',motif_later:'(sonra geliştirilecek)',
+ turn:'DÖNÜŞ',turn_prep:'hazırlık (yana)',turn_full:'tam tur (J1 360°, kol başın üstünde)',turn_back:'dansa dönüş',figure:'FİGÜR',mirror:'(ayna)',facing_to:'seyirciye dönüyor',facing:'seyirci yönü',
+ final:'SON POZ',final_x:a=>`(son güçlü vuruş, ${a} s)`,ended:'müzik bitti: eve dönüş',silence:'müzik yok: robot ev duruşunda',
+ ab_train:'Bu şarkı <b>eğitimde kullanıldı</b>: ortadaki dansçılardan bazıları modelin öğrendiği örnekler.',ab_test:'Bu şarkıyı model <b>hiç duymadı</b>: ortadaki dansçılar yalnız karşılaştırma için.',ab_none:'Veri setinde bu müzik yok; ortada insan dansı gösterilemez.',
+ ab_mid:'<b>Orta:</b> AIST++ veri setinde aynı müzikle dans eden gerçek dansçının 3B iskeleti (mavi sol, kırmızı sağ kol/bacak). <b>Sağ:</b> modelin bu müzikten ürettiği RV-7FL hareketi; bir dansçının kopyası değil, tüm dansçılardan öğrenilmiş. Turuncu nokta: vuruş.',
+ ab_model:'Model',n_rep:'tekrar pasajı',n_style:'tür',ballet:'bale',other:'diğer',n_hold:'tutuş',n_motif:'motif gelişimi',n_turn:'dönüş',n_fig:'figür',n_face:'seyirci dönüşü',n_final:a=>`${a} s'de son poz`,
+ video_used:'Video (sesi kullanıldı): ',music_c:'Müzik: ',uploading:'yükleniyor',train_song:'eğitim şarkısı',seed_h:'tohum',on:'açık',off:'kapalı',lock:'kilit',choreo_h:'koreografi',
+ r_model:'model',r_dur:'süre',r_tempo:'tempo',r_seed:'tohum / müziğe bağlılık',r_cpg:'vuruş katmanı (CPG)',r_lock:'vuruşa kilit (vuruşta / yarım vuruşta durma)',r_speed:'ortalama eklem hızı',
+ r_j1:'J1 (mekân) aralığı',r_sec:'bölüm sınırları',r_v:'en büyük hız / sınır',r_a:'en büyük ivme / sınır',r_range:'eklem aralığında',yes:'evet',no:'HAYIR',r_z:'flanşın en düşük yüksekliği',r_cpu:'hesap süresi',
+ not_trained:' Model henüz eğitilmedi (train.py).'},
+en:{title:'DansGenerator — RV-7FL dance from music (diffusion model trained on AIST++)',lang:'Language',example:'Example',choose:'(choose)',generate:'Generate',or:'or',pick:'Choose music / video file…',
+ seed:'seed',seed_t:'Another dance for the same music: change the seed',gd:'music adherence',gd_t:'Music adherence (classifier-free guidance). 1 = free, 2–3 = closer to the beat',
+ layers:'Layers:',cpg:'beat layer (CPG)',cpg_t:'The CPG rhythm oscillator of the paper: the model gives the space and posture, the CPG adds a bounce and a head nod on every beat and a side sway that stops on the beat',
+ choreo:'choreographic layers',choreo_t:'All rule layers: holds (stop on the beat), chorus repeat, motif and development, promenade turn (ballet only), final pose; v6 (experimental, not in the paper): named figures (grapevine, kick, Paso, Samba, Waltz, Jive, ice-dance twizzle, step sequences) and facing the audience (J1). Off: the model alone (+ beat layer).',
+ style:'dance style',style_t:'Ballet: no J2/J3 bounce and no J5 nod on the beat, side sway once per bar, smoother posture; promenade turn only in ballet. Auto: AIST Ballet Jazz or files with ballet in the name count as ballet.',
+ st_auto:'auto',st_ballet:'ballet',st_other:'other (street dance etc.)',play:'▶ Play',pause:'❚❚ Pause',cad:'CAD model',trail:'TCP trace',csv:'joint trajectory (CSV, 30 Hz)',
+ notes:'Notes',music:'Music',report:'Generation report',history:'Previous generations',human:'Human dancer (AIST++ 3-D skeleton, same music)',dancer_first:'(generate an AIST song first)',
+ robot:'RV-7FL (generated motion · drag to rotate)',plot:'Joint angles [°] (thin lines: beats, dashed: section change in the music)',
+ foot:'The model was trained only on AIST++ dances (3-D skeletons, CC BY 4.0) and AIST Dance DB music; the dance is transferred to the robot joints by the teacher mapping. The generated motion stays within the RV-7FL joint ranges, the speed/acceleration limits of the paper (Table 3), and the flange ≥ 0.15 m above the base. No robot program (DANCE.prg) is written. Chosen files stay on this computer.',
+ grp_test:'AIST · test songs (never heard by the model)',grp_train:'AIST · training songs',grp_video:'videos',ex_test:'never heard in training',ex_train:'used in training',
+ dancer:'dancer',sBM:'basic',sFM:'advanced',traindata:'training data',no_music:'(this music is not in the dataset)',no_dance:'(no dance)',
+ pick_dancer:'choose a dancer',no_human:'no human dance for this music in the dataset',rec_end:"this dancer's recording ends here",
+ press:'Choose a song and press <b>Generate</b>.',count:'count',eight:n=>`eight ${n}`,intro:'intro',section:'section',chorus:'chorus repeat',same_as:(a,b)=>`same motion as ${a}–${b} s`,
+ this_phrase:'this phrase',repeated_at:a=>`will be repeated at ${a} s`,hold:'HOLD',hold_x:'(stop on the beat)',motif_dev:'motif development',motif:'motif',motif_later:'(developed later)',
+ turn:'TURN',turn_prep:'preparation (to the side)',turn_full:'full turn (J1 360°, arm above the head)',turn_back:'back to the dance',figure:'FIGURE',mirror:'(mirrored)',facing_to:'turning to the audience',facing:'facing',
+ final:'FINAL POSE',final_x:a=>`(last strong beat, ${a} s)`,ended:'music ended: back to home',silence:'no music: robot at home posture',
+ ab_train:'This song was <b>used in training</b>: some of the dancers in the middle are examples the model learned from.',ab_test:'The model <b>never heard</b> this song: the dancers in the middle are for comparison only.',ab_none:'This music is not in the dataset; no human dance can be shown in the middle.',
+ ab_mid:'<b>Middle:</b> 3-D skeleton of a real dancer of the AIST++ dataset dancing to the same music (blue left, red right arm/leg). <b>Right:</b> the RV-7FL motion the model generated from this music; not a copy of one dancer, learned from all dancers. Orange dot: beat.',
+ ab_model:'Model',n_rep:'repeated passages',n_style:'style',ballet:'ballet',other:'other',n_hold:'holds',n_motif:'motif developments',n_turn:'turns',n_fig:'figures',n_face:'audience facings',n_final:a=>`final pose at ${a} s`,
+ video_used:'Video (its sound used): ',music_c:'Music: ',uploading:'uploading',train_song:'training song',seed_h:'seed',on:'on',off:'off',lock:'lock',choreo_h:'choreography',
+ r_model:'model',r_dur:'duration',r_tempo:'tempo',r_seed:'seed / music adherence',r_cpg:'beat layer (CPG)',r_lock:'beat lock (stop on the beat / half beat)',r_speed:'mean joint speed',
+ r_j1:'J1 (space) range',r_sec:'section boundaries',r_v:'peak speed / limit',r_a:'peak acceleration / limit',r_range:'within joint ranges',yes:'yes',no:'NO',r_z:'lowest flange height',r_cpu:'compute time',
+ not_trained:' The model is not trained yet (train.py).'}};
+const MOTIF_EN={repeat:'repeat',mirror:'mirror (other side of the stage)',retrograde:'retrograde',bigger:'bigger',smaller:'smaller',lower:'lower level',higher:'higher level','mirror+bigger':'mirror + bigger'};
+const FIG_EN={grapevine:'grapevine',kick:'kick',circle:'floor circle',huit:'huit (cape figure eight, Paso)',appel:'appel (stamp, Paso)',whisk:'whisk (Samba/Waltz)',natural_turn:'natural turn, rise & fall (Waltz)',
+ chasse_flick:'chassé + flick (Jive)',twizzle:'twizzle (ice dance)',step_serpentine:'step sequence: serpentine',step_circular:'step sequence: circular',step_midline:'step sequence: midline',step_diagonal:'step sequence: diagonal'};
+const MSG_EN=[[/^sırada$/,'queued'],[/^model yükleniyor$/,'loading the model'],[/^müzik okunuyor ve vuruşlar bulunuyor$/,'reading the music and tracking the beats'],
+ [/^dans üretiliyor \((\d+) s müzik, (\d+) BPM\)$/,'generating the dance ($1 s of music, $2 BPM)'],[/^hazır$/,'ready'],[/^bilinmeyen örnek$/,'unknown example'],
+ [/^desteklenmeyen dosya türü (.*)$/,'unsupported file type $1'],[/^dosya boş ya da çok büyük$/,'file empty or too large']];
+let LANG=localStorage.getItem('dg_lang')||'tr';
+function T(k,...a){const v=(I18N[LANG]||I18N.tr)[k];return typeof v==='function'?v(...a):(v===undefined?k:v);}
+function M(s){if(LANG!=='en'||!s)return s;for(const [re,r] of MSG_EN)if(re.test(s))return s.replace(re,r);return s;}
+function modelName(s){return LANG==='en'&&s?s.replace('adım','steps'):(s||'');}
+function figName(f){return LANG==='en'?(FIG_EN[f.name]||f.name):f.name_tr;}
+function motifName(m){return LANG==='en'?(MOTIF_EN[m.kind]||m.kind):m.name;}
+function applyLang(){document.documentElement.lang=LANG;$('lang').value=LANG;
+ document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=T(e.dataset.i));document.querySelectorAll('[data-it]').forEach(e=>e.title=T(e.dataset.it));
+ $('go').textContent=T(playing?'pause':'play');}
 const JC=['#d62728','#1f77b4','#2ca02c','#ff7f0e','#9467bd','#8c564b'];
 // ---------- RV-7FL kinematics and CAD drawing (as sim/player_template.html)
 function mm(A,B){const C=[[0,0,0],[0,0,0],[0,0,0]];for(let i=0;i<3;i++)for(let j=0;j<3;j++)for(let k=0;k<3;k++)C[i][j]+=A[i][k]*B[k][j];return C;}
@@ -149,35 +207,43 @@ function loadDancer(seq){HK=null;drawHuman(now());if(!seq)return;fetch('/api/key
  HC=[cx,cy,zmin];HS=Math.min(190/ext,150);HK=K;drawHuman(now());});}
 function drawHuman(t){hg.clearRect(0,0,hv.width,hv.height);const s=HS,X=220,Y=430;hg.strokeStyle='#e4e4e4';hg.lineWidth=1;
  const G=1.5;for(let i=-G;i<=G+1e-9;i+=G/3){line(hg,[[i,-G,0],[i,G,0]],s,X,Y);line(hg,[[-G,i,0],[G,i,0]],s,X,Y);}
- if(!HK){hg.fillStyle='#999';hg.font='13px sans-serif';hg.fillText($('dancer').options.length>1?'bir dansçı seç':'bu müzik için veri setinde insan dansı yok',20,30);return;}
+ if(!HK){hg.fillStyle='#999';hg.font='13px sans-serif';hg.fillText($('dancer').options.length>1?T('pick_dancer'):T('no_human'),20,30);return;}
  const k=Math.round(t*30),P0=HK[Math.max(0,Math.min(HK.length-1,k))].map(p=>[p[0]-HC[0],p[1]-HC[1],p[2]-HC[2]]);
  if($('trail').checked){hg.strokeStyle='rgba(31,119,180,0.35)';hg.lineWidth=2;for(const w of [9,10]){hg.beginPath();
   for(let j=Math.max(0,k-45);j<=Math.min(HK.length-1,k);j++){const p=HK[j][w],a=proj([p[0]-HC[0],p[1]-HC[1],p[2]-HC[2]],s,X,Y);j===Math.max(0,k-45)?hg.moveTo(...a):hg.lineTo(...a);}hg.stroke();}}
  hg.lineCap='round';for(const e of EDGES){hg.strokeStyle=ECOL(e);hg.lineWidth=5;line(hg,[P0[e[0]],P0[e[1]]],s,X,Y);}
  const hd=proj(P0[0],s,X,Y);hg.fillStyle='#555';hg.beginPath();hg.arc(hd[0],hd[1],7,0,7);hg.fill();
- if(k>=HK.length){hg.fillStyle='#b00';hg.font='13px sans-serif';hg.fillText('bu dansçının kaydı burada bitiyor',20,30);}
+ if(k>=HK.length){hg.fillStyle='#b00';hg.font='13px sans-serif';hg.fillText(T('rec_end'),20,30);}
  const bt=D?D.beats.reduce((m,b)=>Math.min(m,Math.abs(b-t)),9):9;if(bt<0.06){hg.fillStyle='#e07b18';hg.beginPath();hg.arc(30,60,12,0,7);hg.fill();}}
 $('dancer').onchange=()=>loadDancer($('dancer').value);
 // ---------- live notes: count in eights, section, chorus repeat, hold
-function notes(t){if(!D){$('now').innerHTML='Bir şarkı seçip <b>Üret</b>e bas.';return;}const r=D.report,b=D.beats;let lines=[];
+function notes(t){if(!D){$('now').innerHTML=T('press');return;}const r=D.report,b=D.beats;let lines=[];
  const i=b.findIndex(x=>x>t+0.03)-1,i0=b.findIndex(x=>x>=(r.downbeat_s||b[0])-0.05);
- if(i>=0&&i0>=0&&t>=b[0]){const n=i-i0;lines.push(n>=0?`sayım: <b>${Math.floor(n/8)+1}. sekizlik · ${(n%8)+1}</b>`:'sayım: giriş');}
- const sec=(r.sections_s||[]).filter(x=>x<=t).length;lines.push(`bölüm: <b>${sec+1}</b> / ${(r.sections_s||[]).length+1}`);
- const rp=(r.repeats||[]).find(p=>t>=p.dst_s[0]&&t<p.dst_s[1]);if(rp)lines.push(`<span style="color:#2a7">nakarat tekrarı</span>: hareket ${rp.src_s[0].toFixed(1)}–${rp.src_s[1].toFixed(1)} s ile aynı`);
- const src=(r.repeats||[]).find(p=>t>=p.src_s[0]&&t<p.src_s[1]);if(src&&!rp)lines.push(`<span style="color:#2a7">bu cümle</span> ${src.dst_s[0].toFixed(1)} s'de tekrar edilecek`);
- if((r.holds_s||[]).some(h=>t>=h[0]&&t<h[1]))lines.push('<b style="color:#b05">TUTUŞ</b> (vuruşta dur)');
+ if(i>=0&&i0>=0&&t>=b[0]){const n=i-i0;lines.push(n>=0?`${T('count')}: <b>${T('eight',Math.floor(n/8)+1)} · ${(n%8)+1}</b>`:`${T('count')}: ${T('intro')}`);}
+ const sec=(r.sections_s||[]).filter(x=>x<=t).length;lines.push(`${T('section')}: <b>${sec+1}</b> / ${(r.sections_s||[]).length+1}`);
+ const rp=(r.repeats||[]).find(p=>t>=p.dst_s[0]&&t<p.dst_s[1]);if(rp)lines.push(`<span style="color:#2a7">${T('chorus')}</span>: ${T('same_as',rp.src_s[0].toFixed(1),rp.src_s[1].toFixed(1))}`);
+ const src=(r.repeats||[]).find(p=>t>=p.src_s[0]&&t<p.src_s[1]);if(src&&!rp)lines.push(`<span style="color:#2a7">${T('this_phrase')}</span> ${T('repeated_at',src.dst_s[0].toFixed(1))}`);
+ if((r.holds_s||[]).some(h=>t>=h[0]&&t<h[1]))lines.push(`<b style="color:#b05">${T('hold')}</b> ${T('hold_x')}`);
  const dv=(r.motifs||[]).find(m=>t>=m.t_s[0]&&t<m.t_s[1]);
- if(dv)lines.push(`<span style="color:#83a">motif gelişimi</span>: <b>${dv.name}</b> (motif ${dv.motif_s[0].toFixed(1)}–${dv.motif_s[1].toFixed(1)} s)`);
- else if((r.motifs||[]).some(m=>Math.abs(m.motif_s[0]-0)>=0&&t>=m.motif_s[0]&&t<m.motif_s[1]))lines.push('<span style="color:#83a">motif</span> (sonra geliştirilecek)');
+ if(dv)lines.push(`<span style="color:#83a">${T('motif_dev')}</span>: <b>${motifName(dv)}</b> (${T('motif')} ${dv.motif_s[0].toFixed(1)}–${dv.motif_s[1].toFixed(1)} s)`);
+ else if((r.motifs||[]).some(m=>t>=m.motif_s[0]&&t<m.motif_s[1]))lines.push(`<span style="color:#83a">${T('motif')}</span> ${T('motif_later')}`);
  const tw=(r.turns_s||[]).find(x=>t>=x[0]&&t<x[3]);
- if(tw)lines.push('<b style="color:#c60">DÖNÜŞ</b>: '+(t<tw[1]?'hazırlık (yana)':t<tw[2]?'tam tur (J1 360°, kol başın üstünde)':'dansa dönüş'));
+ if(tw)lines.push(`<b style="color:#c60">${T('turn')}</b>: `+(t<tw[1]?T('turn_prep'):t<tw[2]?T('turn_full'):T('turn_back')));
+ const fg=(r.figures||[]).find(x=>t>=x.t_s[0]&&t<x.t_s[1]);
+ if(fg)lines.push(`<b style="color:#1f4e79">${T('figure')}</b>: ${figName(fg)}${fg.mirror?' '+T('mirror'):''}`);
+ const sts=(r.stage_turns||[]).filter(x=>t>=x.t_s[0]);
+ if(sts.length){const x=sts[sts.length-1],dg=`${x.to_deg>0?'+':''}${x.to_deg}°`;lines.push(t<x.t_s[1]?`<span style="color:#a60">${T('facing_to')}</span>: ${dg}`:`${T('facing')}: ${dg}`);}
  const fp=r.final_pose_s;
- if(fp&&t>=fp[0]&&t<fp[1])lines.push('<b style="color:#05b">SON POZ</b> (son güçlü vuruş, '+fp[0].toFixed(1)+' s)');
- else if(fp&&t>=fp[1]&&t<fp[2])lines.push('müzik bitti: eve dönüş');
- else if(t<(r.music_s||[0])[0]||t>(r.music_s||[0,1e9])[1])lines.push('müzik yok: robot ev duruşunda');
+ if(fp&&t>=fp[0]&&t<fp[1])lines.push(`<b style="color:#05b">${T('final')}</b> ${T('final_x',fp[0].toFixed(1))}`);
+ else if(fp&&t>=fp[1]&&t<fp[2])lines.push(T('ended'));
+ else if(t<(r.music_s||[0])[0]||t>(r.music_s||[0,1e9])[1])lines.push(T('silence'));
  $('now').innerHTML=lines.join('<br>');}
-function about(j){const r=D.report,tr=j.music?(j.trained?'Bu şarkı <b>eğitimde kullanıldı</b>: ortadaki dansçılardan bazıları modelin öğrendiği örnekler.':'Bu şarkıyı model <b>hiç duymadı</b>: ortadaki dansçılar yalnız karşılaştırma için.'):'Veri setinde bu müzik yok; ortada insan dansı gösterilemez.';
- $('about').innerHTML=`${tr}<br><b>Orta:</b> AIST++ veri setinde aynı müzikle dans eden gerçek dansçının 3B iskeleti (mavi sol, kırmızı sağ kol/bacak). <b>Sağ:</b> modelin bu müzikten ürettiği RV-7FL hareketi; bir dansçının kopyası değil, ${''}tüm dansçılardan öğrenilmiş. Turuncu nokta: vuruş. Model ${r.model||''}; ${(r.repeats||[]).length} tekrar pasajı, tür: ${r.style==='ballet'?'bale':'diğer'}, ${r.holds||0} tutuş, ${(r.motifs||[]).length} motif gelişimi, ${(r.turns_s||[]).length} dönüş${r.final_pose_s?', '+r.final_pose_s[0].toFixed(1)+' s\'de son poz':''}.`;}
+let J=null;
+function about(j){if(!D||!j)return;const r=D.report,tr=j.music?(j.trained?T('ab_train'):T('ab_test')):T('ab_none');
+ const parts=[`${(r.repeats||[]).length} ${T('n_rep')}`,`${T('n_style')}: ${r.style==='ballet'?T('ballet'):T('other')}`,`${r.holds||0} ${T('n_hold')}`,`${(r.motifs||[]).length} ${T('n_motif')}`,`${(r.turns_s||[]).length} ${T('n_turn')}`];
+ if((r.figures||[]).length)parts.push(`${r.figures.length} ${T('n_fig')}`);if((r.stage_turns||[]).length)parts.push(`${r.stage_turns.length} ${T('n_face')}`);
+ if(r.final_pose_s)parts.push(T('n_final',r.final_pose_s[0].toFixed(1)));
+ $('about').innerHTML=`${tr}<br>${T('ab_mid')} ${T('ab_model')} ${modelName(r.model)}; ${parts.join(', ')}.`;}
 function qAt(k){return D.q[Math.max(0,Math.min(D.q.length-1,k))];}
 function draw(t){g.clearRect(0,0,cv.width,cv.height);g.strokeStyle='#e4e4e4';g.lineWidth=1;const R=0.8;
  for(let i=-R;i<=R+1e-9;i+=R/4){line(g,[[i,-R,0],[i,R,0]],RS,RX,RY);line(g,[[-R,i,0],[R,i,0]],RS,RX,RY);}
@@ -206,8 +272,8 @@ function now(){return med&&!med.paused?med.currentTime:tP;}
 let lastK=-1,lastDraw=0;
 function loop(){if(!playing)return;const t=now(),k=D?Math.round(t*D.fps):0,pn=performance.now();
  if(k!==lastK&&pn-lastDraw>30){lastK=k;lastDraw=pn;draw(t);}if(med&&med.ended){stop();return;}raf=requestAnimationFrame(loop);}
-function play(){if(!D||!med)return;playing=true;$('go').textContent='❚❚ Durdur';med.currentTime=tP;med.play();loop();}
-function stop(){playing=false;cancelAnimationFrame(raf);if(med){tP=med.currentTime;med.pause();}$('go').textContent='▶ Oynat';}
+function play(){if(!D||!med)return;playing=true;$('go').textContent=T('pause');med.currentTime=tP;med.play();loop();}
+function stop(){playing=false;cancelAnimationFrame(raf);if(med){tP=med.currentTime;med.pause();}$('go').textContent=T('play');}
 $('go').onclick=()=>playing?stop():play();
 $('sl').oninput=e=>{if(!D)return;tP=e.target.value*(D.q.length-1)/D.fps;if(med)med.currentTime=tP;draw(tP);};
 $('cad').onchange=$('trail').onchange=()=>draw(now());
@@ -215,36 +281,47 @@ let drag=null;cv.onmousedown=hv.onmousedown=e=>drag=[e.clientX,e.clientY,az,el];
 onmousemove=e=>{if(!drag)return;az=drag[2]+(e.clientX-drag[0])*0.01;el=Math.max(-0.2,Math.min(1.4,drag[3]+(e.clientY-drag[1])*0.01));if(!playing){D?draw(tP):drawHuman(tP);}};
 // ---------- jobs
 $('gd').oninput=()=>$('gdv').textContent=$('gd').value;
-function params(){return `seed=${parseInt($('seed').value)||0}&guidance=${$('gd').value}&beat=${$('cpg').checked?1:0}`+
- ['holds','chorus','motifs','turns','final_pose'].map(k=>`&${k}=${$('o_'+k).checked?1:0}`).join('')+`&style=${$('o_style').value}`;}
-fetch('/api/examples').then(r=>r.json()).then(L=>{const G={};for(const e of L){const k=e.group||'';if(!G[k]){G[k]=document.createElement('optgroup');G[k].label=k;$('ex').appendChild(G[k]);}
- const o=document.createElement('option');o.value=e.id;o.textContent=e.label;G[k].appendChild(o);}});
-fetch('/api/model').then(r=>r.json()).then(m=>{if(!m.ready)$('err').textContent=' Model henüz eğitilmedi (train.py).';});
+function params(){const c=$('choreo').checked?1:0;return `seed=${parseInt($('seed').value)||0}&guidance=${$('gd').value}&beat=${$('cpg').checked?1:0}`+
+ ['holds','chorus','motifs','turns','final_pose','figures','stage'].map(k=>`&${k}=${c}`).join('')+`&style=${$('o_style').value}&showcase=0`;}
+let EX=[],JOBL=[],DL=[];
+function exLabel(e){return e.g==='video'?e.label:`${e.genre} · ${e.m} (${T(e.g==='test'?'ex_test':'ex_train')})`;}
+function fillEx(){const sel=$('ex'),v=sel.value;sel.innerHTML=`<option value="">${T('choose')}</option>`;const G={};
+ for(const e of EX){const k=e.g||'';if(!G[k]){G[k]=document.createElement('optgroup');G[k].label=T('grp_'+k);sel.appendChild(G[k]);}
+  const o=document.createElement('option');o.value=e.id;o.textContent=exLabel(e);G[k].appendChild(o);}sel.value=v;}
+fetch('/api/examples').then(r=>r.json()).then(L=>{EX=L;fillEx();});
+let NOTTRAINED=false;fetch('/api/model').then(r=>r.json()).then(m=>{if(!m.ready){NOTTRAINED=true;$('err').textContent=T('not_trained');}});
 $('gex').onclick=()=>{const id=$('ex').value;if(!id)return;submit(fetch(`/api/generate_example?id=${encodeURIComponent(id)}&${params()}`,{method:'POST'}));};
 $('pick').onclick=()=>$('file').click();
-$('file').onchange=()=>{const f=$('file').files[0];if(!f)return;$('st').textContent=`yükleniyor: ${f.name}…`;
+$('file').onchange=()=>{const f=$('file').files[0];if(!f)return;$('st').textContent=`${T('uploading')}: ${f.name}…`;
  submit(fetch(`/api/generate?name=${encodeURIComponent(f.name)}&${params()}`,{method:'POST',body:f}));$('file').value='';};
-function submit(p){$('err').textContent='';p.then(r=>r.json()).then(j=>{if(j.error){$('err').textContent=j.error;return;}poll(j.id);}).catch(e=>$('err').textContent=String(e));}
+function submit(p){$('err').textContent='';p.then(r=>r.json()).then(j=>{if(j.error){$('err').textContent=M(j.error);return;}poll(j.id);}).catch(e=>$('err').textContent=String(e));}
 function poll(id){fetch('/api/jobs',{cache:'no-store'}).then(r=>r.json()).then(L=>{hist(L);const j=L.find(e=>e.id===id);if(!j)return;
- if(j.state==='running'){$('st').textContent=`${j.name}: ${j.msg}…`;setTimeout(()=>poll(id),700);}
- else if(j.state==='error'){$('st').textContent='';$('err').textContent=j.msg;}
+ if(j.state==='running'){$('st').textContent=`${j.name}: ${M(j.msg)}…`;setTimeout(()=>poll(id),700);}
+ else if(j.state==='error'){$('st').textContent='';$('err').textContent=M(j.msg);}
  else{$('st').textContent='';openJob(j);}});}
-function hist(L){$('hist').innerHTML='';for(const j of L.slice().reverse()){if(j.state!=='done')continue;const d=document.createElement('div');
- d.textContent=`${j.id.slice(9,15).replace(/(..)(..)(..)/,'$1:$2:$3')} · ${j.name} · ${j.trained?'eğitim şarkısı · ':''}tohum ${j.report.seed} · CPG ${j.report.beat_layer?'açık':'kapalı'} · kilit ${j.report.beat_lock2}`;d.onclick=()=>openJob(j);$('hist').appendChild(d);}}
-function setDancers(j){const sel=$('dancer');sel.innerHTML='';HK=null;
- if(!j.music){sel.innerHTML='<option value="">(veri setinde bu müzik yok)</option>';drawHuman(0);return;}
- fetch('/api/dancers?music='+j.music).then(r=>r.json()).then(L=>{if(!L.length){sel.innerHTML='<option value="">(dans yok)</option>';drawHuman(0);return;}
-  L.sort((a,b)=>b.frames-a.frames);for(const d of L){const o=document.createElement('option');o.value=d.seq;o.textContent=d.label;sel.appendChild(o);}
-  loadDancer(L[0].seq);});}
-function openJob(j){stop();tP=0;fetch(j.result,{cache:'no-store'}).then(r=>r.json()).then(R=>{D=R;buildPlot();setDancers(j);about(j);
+function hist(L){JOBL=L||JOBL;$('hist').innerHTML='';for(const j of JOBL.slice().reverse()){if(j.state!=='done')continue;const d=document.createElement('div');
+ const ch=(j.report.holds||0)+(j.report.motifs||[]).length+(j.report.figures||[]).length>0;
+ d.textContent=`${j.id.slice(9,15).replace(/(..)(..)(..)/,'$1:$2:$3')} · ${j.name} · ${j.trained?T('train_song')+' · ':''}${T('seed_h')} ${j.report.seed} · CPG ${j.report.beat_layer?T('on'):T('off')} · ${T('choreo_h')} ${ch?T('on'):T('off')} · ${T('lock')} ${j.report.beat_lock2}`;d.onclick=()=>openJob(j);$('hist').appendChild(d);}}
+function dLabel(d){return `${T('dancer')} ${d.dn} · ${T(d.situ)} · ${d.sec} s`+(d.train?` · ${T('traindata')}`:'');}
+function fillDancers(){const sel=$('dancer'),v=sel.value;sel.innerHTML='';
+ if(!J||!J.music){sel.innerHTML=`<option value="">${T(J?'no_music':'dancer_first')}</option>`;return;}
+ if(!DL.length){sel.innerHTML=`<option value="">${T('no_dance')}</option>`;return;}
+ for(const d of DL){const o=document.createElement('option');o.value=d.seq;o.textContent=dLabel(d);sel.appendChild(o);}if(v)sel.value=v;}
+function setDancers(j){HK=null;DL=[];fillDancers();if(!j.music){drawHuman(0);return;}
+ fetch('/api/dancers?music='+j.music).then(r=>r.json()).then(L=>{DL=L.sort((a,b)=>b.frames-a.frames);fillDancers();if(DL.length)loadDancer(DL[0].seq);else drawHuman(0);});}
+function fillReport(){if(!D||!J)return;const r=D.report;$('mlab').textContent=(J.kind==='video'?T('video_used'):T('music_c'))+J.name;
+ $('rep').innerHTML=[[T('r_model'),modelName(r.model)||'?'],[T('r_dur'),r.duration_s+' s'],[T('r_tempo'),r.bpm+' BPM'],[T('r_seed'),r.seed+' / '+r.guidance],[T('r_cpg'),r.beat_layer?T('on'):T('off')],
+  [T('r_lock'),r.beat_lock+' / '+r.beat_lock2],[T('r_speed'),r.mean_speed_deg_s+' °/s'],[T('r_j1'),(r.j1_range_deg||[]).join(' … ')+' °'],[T('r_sec'),(r.sections_s||[]).map(x=>x.toFixed(1)).join(', ')+' s'],
+  [T('r_v'),'J1–J6: '+r.v_use.map(v=>Math.round(100*v)+'%').join(' ')],[T('r_a'),'J1–J6: '+r.a_use.map(v=>Math.round(100*v)+'%').join(' ')],
+  [T('r_range'),r.in_range?T('yes'):T('no')],[T('r_z'),r.z_min+' m'],[T('r_cpu'),r.compute_s+' s']].map(([a,b])=>`<tr><td>${a}</td><td><b>${b}</b></td></tr>`).join('');}
+function openJob(j){stop();tP=0;fetch(j.result,{cache:'no-store'}).then(r=>r.json()).then(R=>{D=R;J=j;buildPlot();setDancers(j);about(j);
  $('media').innerHTML='';med=document.createElement(j.kind==='video'?'video':'audio');med.src=j.media;med.controls=true;med.preload='auto';
- med.onplay=()=>{if(!playing){playing=true;$('go').textContent='❚❚ Durdur';loop();}};med.onpause=()=>{if(playing){playing=false;tP=med.currentTime;$('go').textContent='▶ Oynat';}};
+ med.onplay=()=>{if(!playing){playing=true;$('go').textContent=T('pause');loop();}};med.onpause=()=>{if(playing){playing=false;tP=med.currentTime;$('go').textContent=T('play');}};
  med.onseeked=()=>{if(!playing){tP=med.currentTime;draw(tP);}};
- $('media').appendChild(med);$('mlab').textContent=(j.kind==='video'?'Video (sesi kullanıldı): ':'Müzik: ')+j.name;
- const r=R.report;$('rep').innerHTML=[['model',r.model||'?'],['süre',r.duration_s+' s'],['tempo',r.bpm+' BPM'],['tohum / müziğe bağlılık',r.seed+' / '+r.guidance],['vuruş katmanı (CPG)',r.beat_layer?'açık':'kapalı'],
-  ['vuruşa kilit (vuruşta / yarım vuruşta durma)',r.beat_lock+' / '+r.beat_lock2],['ortalama eklem hızı',r.mean_speed_deg_s+' °/s'],['J1 (mekân) aralığı',(r.j1_range_deg||[]).join(' … ')+' °'],['bölüm sınırları',(r.sections_s||[]).map(x=>x.toFixed(1)).join(', ')+' s'],
-  ['en büyük hız / sınır','J1–J6: '+r.v_use.map(v=>Math.round(100*v)+'%').join(' ')],['en büyük ivme / sınır','J1–J6: '+r.a_use.map(v=>Math.round(100*v)+'%').join(' ')],
-  ['eklem aralığında',r.in_range?'evet':'HAYIR'],['flanşın en düşük yüksekliği',r.z_min+' m'],['hesap süresi',r.compute_s+' s']].map(([a,b])=>`<tr><td>${a}</td><td><b>${b}</b></td></tr>`).join('');
+ $('media').appendChild(med);fillReport();
  $('csv').href=j.csv;$('csv').style.display='';$('go').disabled=false;draw(0);});}
+function setLang(l){LANG=l==='en'?'en':'tr';localStorage.setItem('dg_lang',LANG);applyLang();fillEx();fillDancers();hist();fillReport();about(J);
+ if(NOTTRAINED)$('err').textContent=T('not_trained');if(D)draw(now());else{notes(0);drawHuman(0);}}
+$('lang').onchange=()=>setLang($('lang').value);applyLang();
 fetch('/api/jobs').then(r=>r.json()).then(hist);draw(0);notes(0);drawHuman(0);
 </script></body></html>

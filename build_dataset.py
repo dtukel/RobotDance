@@ -1,6 +1,7 @@
 """Training data: every AIST++ sequence (minus the ignore list) -> RV-7FL joints (teacher retargeting) + music features.
 
-    py -3.12 build_dataset.py [--out dataset.npz] [--beat-fc 4.0]   (v4: --out dataset_v4.npz --beat-fc 4.0)
+    py -3.12 build_dataset.py [--out dataset.npz] [--beat-fc 4.0] [--teacher5]
+    (v4: --out dataset_v4.npz --beat-fc 4.0; v5: --out dataset_v5.npz --beat-fc 4.0 --teacher5)
 
 The ten test songs (one per genre, the AIST++ cross-modal test music) are held out completely: no dance on them is
 used for training, so they are music the model has never heard. Writes cache/dataset.npz (local only: derived from
@@ -28,9 +29,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="dataset.npz", help="file name in cache/")
     ap.add_argument("--beat-fc", type=float, default=None, help="teacher v4: raise the cut-offs to this [Hz] (+ pelvis bounce)")
+    ap.add_argument("--teacher5", action="store_true", help="teacher v5: arm levels (retarget.TEACHER5)")
     a = ap.parse_args()
     retarget.BEAT_FC = a.beat_fc
-    print("teacher", "v3" if a.beat_fc is None else f"v4 (cut-offs >= {a.beat_fc} Hz, pelvis bounce {retarget.BOUNCE})", flush=True)
+    retarget.TEACHER5 = a.teacher5
+    print("teacher5" if a.teacher5 else "", "teacher", "v3" if a.beat_fc is None else f"v4 (cut-offs >= {a.beat_fc} Hz, pelvis bounce {retarget.BOUNCE})", flush=True)
     OUT.mkdir(exist_ok=True)
     ignore = set(x.strip() for x in (DATA / "aistpp" / "ignore_list.txt").read_text().split())
     seqs = sorted(p.stem for p in (DATA / "aistpp" / "keypoints3d").glob("*.pkl") if p.stem not in ignore)

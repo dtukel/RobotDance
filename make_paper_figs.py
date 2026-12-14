@@ -1,4 +1,4 @@
-"""Figures for the IEEE Access paper (written to figs/). Needs results/paper_eval.json and
+"""Figures for the IEEE Access paper (written to ../IEEE_Access/figs/). Needs results/paper_eval.json and
 results/paper_example.npz from eval_paper.py. Fig. 5 uses the Mitsubishi CAD shapes (local only) if present.
 
     py -3.12 make_paper_figs.py
@@ -17,7 +17,7 @@ HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent / "sim"))
 from dg import audio, retarget, robot  # noqa: E402
 
-OUT = HERE / "figs"
+OUT = HERE.parent / "IEEE_Access" / "figs"
 OUT.mkdir(parents=True, exist_ok=True)
 plt.rcParams.update({"font.family": "Times New Roman", "font.size": 8, "axes.linewidth": 0.6,
                      "xtick.major.width": 0.6, "ytick.major.width": 0.6, "savefig.dpi": 400})

@@ -16,6 +16,8 @@ import numpy as np
 import torch
 
 from dg import audio, motif, repeat, robot
+from dg import figures as figlayer
+from dg import stage as stagelayer
 from dg.model import DanceDiffusion
 
 HERE = Path(__file__).parent
@@ -97,6 +99,78 @@ def generate_from_features(F, seed=0, guidance=2.0, steps=40, overlap=None, thre
         q = q[:, :6] + fast
         return (q, mean[:6], fast) if return_fast else (q, mean[:6])
     return (q, mean, None) if return_fast else (q, mean)
+
+
+def structure_segments(d, T, fs=audio.FPS, min_len=2.0):
+    """segments of structure-aware sampling: section boundaries (novelty) and the start/end of the source and the
+    destination of every repeated passage (dg.repeat). -> list of (k0, k1, key): a destination segment gets the key
+    of the segment where its source starts, so that it is sampled from the same noise."""
+    beats = np.asarray(d["beats_all"], float)
+    P = repeat.passages(d["F"], beats, d["downbeat"], d["music_on"], d["music_off"]) if len(beats) > 16 else []
+    fr = lambda b: int(round(beats[min(int(b), len(beats) - 1)] * fs))
+    cuts = {0, T}
+    cuts |= {int(round(s * fs)) for s in d.get("sections", [])}
+    for p in P:
+        cuts |= {fr(p["src"][0]), fr(p["src"][1]), fr(p["dst"][0]), fr(p["dst"][1])}
+    cuts = sorted(c for c in cuts if 0 <= c <= T)
+    keep = [cuts[0]]                                     # merge cuts closer than min_len (keeps passage starts first)
+    for c in cuts[1:]:
+        if c - keep[-1] >= min_len * fs or c == T:
+            keep.append(c)
+    if keep[-1] != T:
+        keep[-1] = T
+    segs = [(a, b) for a, b in zip(keep[:-1], keep[1:]) if b > a]
+    keys = list(range(len(segs)))
+    for p in P:
+        d0, s0 = fr(p["dst"][0]), fr(p["src"][0])
+        di = [i for i, (a, b) in enumerate(segs) if abs(a - d0) <= 1]
+        si = [i for i, (a, b) in enumerate(segs) if abs(a - s0) <= 1]
+        if di and si:
+            keys[di[0]] = keys[si[0]]
+    return [(a, b, k) for (a, b), k in zip(segs, keys)], P
+
+
+def generate_structured(F, d, seed=0, guidance=2.0, steps=40, prefix=30, return_fast=False):
+    """structure-aware sampling (baseline of the paper): the same trained model, sampled section by section. Every
+    segment of structure_segments starts a new sample from its own noise (seeded by the dance seed and the segment
+    key, so a repeated passage gets the noise of its source); only the last `prefix` frames (1 s) of the previous
+    segment are given as known prefix, which keeps the motion continuous across the boundary. Inside a segment the
+    windows overlap as in generate_from_features."""
+    net, C = load_model()
+    nj = C.get("nj", 6)
+    W, mean, std = C["W"], C["mean"], C["std"]
+    overlap = W * 3 // 10
+    T = F.shape[0]
+    segs, P = structure_segments(d, T)
+    out = np.zeros((T, nj), np.float32)
+    for a, b, key in segs:
+        g = torch.Generator().manual_seed(int(seed) * 1000 + 17 + int(key))
+        st = a - prefix if a > 0 else 0
+        kp = a - st                                      # known frames at the start of the first window
+        while True:
+            Fw = F[st:st + W]
+            n = Fw.shape[0]
+            if n < W:
+                Fw = np.concatenate([Fw, np.repeat(Fw[-1:], W - n, 0)])
+            known = torch.zeros(1, W, nj)
+            kmask = torch.zeros(1, W, 1)
+            if kp > 0:
+                known[0, :kp] = torch.from_numpy(out[st:st + kp])
+                kmask[0, :kp] = 1.0
+            x = net.sample(torch.from_numpy(Fw[None]), known, kmask, steps=steps, guidance=guidance, generator=g)[0].numpy()
+            e = min(st + n, b)
+            out[st + kp:e] = x[kp:e - st]
+            if e >= b:
+                break
+            kp = overlap
+            st = e - overlap
+    q = out * std + mean
+    info = dict(segments=[(round(a / audio.FPS, 2), round(b / audio.FPS, 2), int(k)) for a, b, k in segs], passages=P)
+    if nj == 12:
+        fast = q[:, 6:]
+        q = q[:, :6] + fast
+        return (q, mean[:6], fast, info) if return_fast else (q, mean[:6], info)
+    return (q, mean, None, info) if return_fast else (q, mean, info)
 
 
 # ---------------------------------------------------------------- CPG beat layer (paper's rhythm oscillator)
@@ -237,11 +311,19 @@ def loudness_gate(level, fs=audio.FPS, lo=-30.0, hi=-18.0):
     return np.convolve(np.pad(g, k, mode="edge"), np.ones(k) / k, mode="same")[k:-k]
 
 
+def soft_range(q, lo, hi, w=8.0):
+    """range limit with a smooth knee (tanh over the last w deg): the reference slows down before the limit, so the
+    speed/acceleration-limited tracker does not run into the hard clip (which would stop a joint within one frame)"""
+    up, dn = hi - w, lo + w
+    y = np.where(q > up, up + w * np.tanh((q - up) / w), q)
+    return np.where(q < dn, dn - w * np.tanh((dn - q) / w), y)
+
+
 def _final_filter(q, dt, home, active, vfrac=0.97, afrac=0.95):
     """range + speed/acceleration limits; outside the music (active False) the reference is the home posture, and the
     last pass runs forward from home, so the robot never moves before the music starts"""
     lo, hi = robot.Q_MECH[:, 0] + robot.MARGIN, robot.Q_MECH[:, 1] - robot.MARGIN
-    q = np.clip(q, lo, hi)
+    q = soft_range(q, lo + 1.0, hi - 1.0)               # 1 deg left for the tracker's overshoot
     V, A = vfrac * robot.V_MAX, afrac * robot.A_MAX
     z = 0.5 * (robot.track(q, dt, V, A) + robot.track(q[::-1], dt, V, A)[::-1])
     z[~active] = home
@@ -272,7 +354,7 @@ def _pad_to(x, n):
 
 
 def postprocess_final(q_in, home, k_f, fs=audio.FPS, t_in=1.5, beat=None, music=None, holds=None, turns=None,
-                      style="other"):
+                      style="other", figs=None):
     """ending with a final pose: the dance runs to the last strong beat (frame k_f), stops there, holds the pose until
     FINAL_HOLD_AFTER s after the music, then returns home in FINAL_RETURN s (the trajectory is extended for that)"""
     dt = 1.0 / fs
@@ -291,7 +373,9 @@ def postprocess_final(q_in, home, k_f, fs=audio.FPS, t_in=1.5, beat=None, music=
         q = posture_lowpass(q, float(np.median(Om)) / (2 * np.pi), fs, STYLES[style]["post"])
         q = robot.limit_filter(q, dt, vfrac=POSTURE_SHARE, afrac=POSTURE_SHARE, x0=home)
         lev = np.concatenate([music["level"][:T], np.full(max(0, T - len(music["level"])), -80.0)])
-        q = q + beat_layer(th, Om, fs=fs, amp=amp, style=style) * (w * loudness_gate(lev, fs))[:, None]
+        gate = w * loudness_gate(lev, fs)
+        Fg, Mg = (np.zeros((T, 6)), np.zeros((T, 6))) if figs is None else (_pad_to(figs[0], T), _pad_to(figs[1], T))
+        q = q + (beat_layer(th, Om, fs=fs, amp=amp, style=style) * (1.0 - Mg) + Fg) * gate[:, None]
         if holds:
             q = apply_holds(q, [h for h in holds if h[1] < k_f - fs * 0.5], Om, fs)
     if turns:                                                                      # ballet-like turn about J1
@@ -316,7 +400,7 @@ def postprocess_final(q_in, home, k_f, fs=audio.FPS, t_in=1.5, beat=None, music=
 
 
 def postprocess(q_in, home, fs=audio.FPS, t_in=1.5, t_out=1.5, beat=None, music=None, holds=None, turns=None,
-                style="other"):
+                style="other", figs=None):
     """fade in from / out to the home posture with the music, then range, floor and speed/acceleration limits.
     beat = (theta, Omega) of the CPG: the model's motion is first low-passed and limited to POSTURE_SHARE of the
     limits, then the beat accents (gated by the loudness) are added, then the full limits are applied.
@@ -338,7 +422,9 @@ def postprocess(q_in, home, fs=audio.FPS, t_in=1.5, t_out=1.5, beat=None, music=
             q = posture_lowpass(q, float(np.median(beat[1])) / (2 * np.pi), fs, STYLES[style]["post"])
             q = robot.limit_filter(q, dt, vfrac=POSTURE_SHARE, afrac=POSTURE_SHARE, x0=home)
             gate = w if music is None else w * loudness_gate(music["level"][:T], fs)
-            q = q + beat_layer(beat[0], beat[1], fs=fs, amp=beat[2] if len(beat) > 2 else None, style=style) * gate[:, None]                 # no accents in silence
+            Fg, Mg = (np.zeros((T, 6)), np.zeros((T, 6))) if figs is None else figs
+            q = q + (beat_layer(beat[0], beat[1], fs=fs, amp=beat[2] if len(beat) > 2 else None, style=style)
+                     * (1.0 - Mg) + Fg) * gate[:, None]                 # no accents in silence; figures mute them
             if holds:                                    # hit and hold: the whole robot stops for 1/2 to 1 beat
                 q = apply_holds(q, holds, beat[1], fs)
         if turns:                                        # ballet-like turn about J1
@@ -362,14 +448,18 @@ def postprocess(q_in, home, fs=audio.FPS, t_in=1.5, t_out=1.5, beat=None, music=
 
 
 def generate(path, seed=0, guidance=2.0, steps=40, progress=None, beat_layer_on=True, holds=True, chorus=True,
-             final_pose=True, motifs=True, turns=True, style="auto"):
+             final_pose=True, motifs=True, turns=True, style="auto", figures=False, showcase=False, stage=False, sampling="standard"):
     t0 = time.time()
     if progress:
         progress("müzik okunuyor ve vuruşlar bulunuyor")
     d = audio.file_features(path)
     if progress:
         progress(f"dans üretiliyor ({d['duration']:.0f} s müzik, {d['bpm']:.0f} BPM)")
-    q, mean, fast = generate_from_features(d["F"], seed, guidance, steps, return_fast=True)
+    if sampling == "structure":                          # baseline: structure-aware sampling of the same model
+        q, mean, fast, sinfo = generate_structured(d["F"], d, seed, guidance, steps, return_fast=True)
+    else:
+        q, mean, fast = generate_from_features(d["F"], seed, guidance, steps, return_fast=True)
+        sinfo = None
     rp = repeat.passages(d["F"], d["beats_all"], d["downbeat"], d["music_on"], d["music_off"]) if chorus else []
     src = repeat.src_frames(rp, d["beats_all"], len(q))
     k_f = final_pose_frame(d) if final_pose else None
@@ -389,6 +479,10 @@ def generate(path, seed=0, guidance=2.0, steps=40, progress=None, beat_layer_on=
     ramp = int(round(60.0 / d["bpm"] * audio.FPS))       # one beat
     q = repeat.apply(q, src, ramp)                       # a returning chorus is danced with the same phrase
     fast = None if fast is None else repeat.apply(fast, src, ramp)
+    st_turns = []
+    if stage:                                            # prototype: J1 faces every part of the audience, phrase by phrase
+        face, st_turns = stagelayer.plan(d, seed=seed, T=len(q))
+        q = stagelayer.apply(q, face, active=~in_turn)
     home = mean.astype(float).copy()
     home[[0, 3, 5]] = 0.0
     bt = cpg_phase(d["F"], d["bpm"]) if beat_layer_on else None
@@ -399,18 +493,28 @@ def generate(path, seed=0, guidance=2.0, steps=40, progress=None, beat_layer_on=
         if bt is not None and holds else []
     hw = repeat.map_holds(hw, src)
     hw = [h for h in hw if not any(t["k"][0] - audio.FPS <= h[0] <= t["k"][3] for t in tw)]
+    fg, figs = [], None
+    if figures and bt is not None:                       # prototype: named figures on the eights of the phrase
+        busy = in_turn.copy()
+        if k_f is not None:
+            busy[max(0, k_f - int(2 * audio.FPS)):] = True
+        gm = re.match(r"m([A-Z]{2})\d", Path(path).name)       # AIST genre code from the file name, if any
+        fg = figlayer.plan(d, busy, T=len(q), seed=seed, showcase=showcase, genre=gm.group(1) if gm else None)
+        figs = figlayer.render(fg, d, len(q))
+        hw = [h for h in hw if not any(f["k"][0] - audio.FPS <= h[0] <= f["k"][1] for f in fg)]
     if k_f is not None:                                  # end on the last strong beat and hold the pose
         hw = [h for h in hw if h[1] < k_f - audio.FPS * 0.5]
-        q = postprocess_final(q.astype(float), home, k_f, beat=bt, music=d, holds=hw, turns=tw, style=style)
+        q = postprocess_final(q.astype(float), home, k_f, beat=bt, music=d, holds=hw, turns=tw, style=style, figs=figs)
     else:
-        q = postprocess(q.astype(float), home, beat=bt, music=d, holds=hw, turns=tw, style=style)
+        q = postprocess(q.astype(float), home, beat=bt, music=d, holds=hw, turns=tw, style=style, figs=figs)
     fs = audio.FPS
     t = np.arange(q.shape[0]) / fs
     beats = d["beats"][(d["beats"] > d["music_on"] + 1.5) & (d["beats"] < d["music_off"] - 1.5)]
     kin = mins(t, joint_speed(q, fs), fs)
-    rep = dict(model=f"v{C.get('version', 1)}, {C['step']} adım", file=Path(path).name, duration_s=round(float(t[-1]), 2), bpm=round(d["bpm"], 1), seed=int(seed),
+    mv = re.search(r"_v(\d+)", str(C.get("data", "")))      # model version = training data version (v5 = v4 net + teacher v5)
+    rep = dict(model=f"v{mv.group(1) if mv else C.get('version', 1)}, {C['step']} adım", file=Path(path).name, duration_s=round(float(t[-1]), 2), bpm=round(d["bpm"], 1), seed=int(seed), sampling=sampling, segments=sinfo["segments"] if sinfo else None,
                guidance=guidance, beat_layer=bool(beat_layer_on), beat_score=round(beat_score(beats, kin), 3),
-               style=style, holds=len(hw), motifs=[dict(t_s=list(x["t"]), kind=x["kind"], name=motif.DEV_TR[x["kind"]], motif_s=list(x["motif"])) for x in dev], turns_s=[[round(k / fs, 2) for k in x["k"]] for x in tw], final_pose_s=None if k_f is None else [round(k_f / fs, 2), round(d["music_off"] + FINAL_HOLD_AFTER, 2), round(d["music_off"] + FINAL_HOLD_AFTER + FINAL_RETURN, 2)], holds_s=[[round(a / fs, 2), round(b / fs, 2)] for a, b in hw], downbeat_s=round(float(d["beats_all"][d["downbeat"]]), 3) if len(d["beats_all"]) else 0.0, repeats=[dict(src_s=[round(float(d["beats_all"][p["src"][0]]), 2), round(float(d["beats_all"][p["src"][1]]), 2)], dst_s=[round(float(d["beats_all"][p["dst"][0]]), 2), round(float(d["beats_all"][min(p["dst"][1], len(d["beats_all"]) - 1)]), 2)], similarity=round(p["score"], 2)) for p in rp], beat_lock=round(beat_lock(q, d["F"]), 3), beat_lock2=round(beat_lock(q, d["F"], harm=2), 3),
+               style=style, holds=len(hw), stage_turns=[dict(t_s=[round(x["k"][0] / fs, 2), round(x["k"][1] / fs, 2)], to_deg=x["to"]) for x in st_turns], figures=[dict(name=f["name"], name_tr=figlayer.FIG_TR[f["name"]], mirror=f["mirror"], t_s=[round(f["k"][0] / fs, 2), round(f["k"][1] / fs, 2)]) for f in fg], motifs=[dict(t_s=list(x["t"]), kind=x["kind"], name=motif.DEV_TR[x["kind"]], motif_s=list(x["motif"])) for x in dev], turns_s=[[round(k / fs, 2) for k in x["k"]] for x in tw], final_pose_s=None if k_f is None else [round(k_f / fs, 2), round(d["music_off"] + FINAL_HOLD_AFTER, 2), round(d["music_off"] + FINAL_HOLD_AFTER + FINAL_RETURN, 2)], holds_s=[[round(a / fs, 2), round(b / fs, 2)] for a, b in hw], downbeat_s=round(float(d["beats_all"][d["downbeat"]]), 3) if len(d["beats_all"]) else 0.0, repeats=[dict(src_s=[round(float(d["beats_all"][p["src"][0]]), 2), round(float(d["beats_all"][p["src"][1]]), 2)], dst_s=[round(float(d["beats_all"][p["dst"][0]]), 2), round(float(d["beats_all"][min(p["dst"][1], len(d["beats_all"]) - 1)]), 2)], similarity=round(p["score"], 2)) for p in rp], beat_lock=round(beat_lock(q, d["F"]), 3), beat_lock2=round(beat_lock(q, d["F"], harm=2), 3),
                mean_speed_deg_s=round(float(joint_speed(q, fs).mean()), 1),
                j1_range_deg=[round(float(q[:, 0].min())), round(float(q[:, 0].max()))],
                music_s=[round(d["music_on"], 2), round(d["music_off"], 2)],

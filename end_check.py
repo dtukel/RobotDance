@@ -1,4 +1,5 @@
-"""Does the robot stay still before the music starts and after it ends? Ten held-out songs, seed 0, model + CPG.
+"""Does the robot stay still before the music starts and after it ends? Ten held-out songs, seed 0, model + CPG
+(the proposed method of Table IV, without the choreographic layers; the final pose moves the arm home after the music).
 Writes results/end_check.json (used by the paper)."""
 import json
 from pathlib import Path
@@ -11,7 +12,8 @@ import generate as G
 HERE = Path(__file__).parent
 rows = {}
 for m in E.TEST:
-    r = G.generate(HERE.parent / "data" / "aist_audio" / f"{m}.wav")
+    r = G.generate(HERE.parent / "data" / "aist_audio" / f"{m}.wav", holds=False, chorus=False, final_pose=False,
+                   motifs=False, turns=False, style="other")
     q, home = np.array(r["q"]), np.array(r["home"])
     t = np.arange(len(q)) / 30
     on, off = r["report"]["music_s"]

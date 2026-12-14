@@ -31,6 +31,13 @@ C_ARM = np.array([0.50, 0.95])
 # dancer's vertical pelvis bounce (band 0.8 Hz .. BEAT_FC) to J2 / J3 [deg per m]. BEAT_FC = None gives the v3 teacher.
 BEAT_FC = None
 BOUNCE = (60.0, 40.0)
+# v5 (levels): the v4 teacher kept the flange low (median 0.60 m, below 1.0 m in 99.6 % of the frames), because the
+# wrist of the active arm is mostly 0.2-0.4 m below the dancer's shoulder and the lean only went forward. TEACHER5 maps
+# the height of the higher wrist (soft maximum of both) to the robot wrist centre with gain T5_GAIN around T5_Z0, lets the
+# arm come closer to vertical when the hand is raised, allows a longer reach, and uses the signed torso tilt (a back
+# bend leans J2 back). TEACHER5 = False gives the v4 teacher.
+TEACHER5 = False
+T5_Z0, T5_GAIN, T5_DROP = 1.10, 1.1, 20.0     # v5 wrist-centre height at the shoulder level [m], height gain, crouch lean [deg]
 
 
 def _fc(f):
@@ -80,6 +87,8 @@ def retarget(K, limits=True):
     yaw = np.unwrap(np.arctan2(across[:, 1], across[:, 0]))
     up = sh - pel
     tilt = np.degrees(np.arctan2(np.hypot(up[:, 0], up[:, 1]), up[:, 2]))
+    if TEACHER5:                                                     # signed: forward > 0, back bend < 0
+        tilt = np.degrees(np.arctan2(np.sum(up[:, :2] * fw_b, 1), up[:, 2]))
 
     # active arm (blend by the smoothed arm speeds)
     relL, relR = lwr - lsh, rwr - rsh
@@ -88,7 +97,11 @@ def retarget(K, limits=True):
     wR = _lp(0.5 + 0.5 * np.tanh((aR - aL) / (0.25 * (aR + aL) + 1e-6)), 0.5)
     rel = wR[:, None] * relR + (1 - wR[:, None]) * relL
     arm_fwd = _lp(np.sum(rel[:, :2] * fw_b, 1), _fc(1.2))
-    arm_up = _lp(rel[:, 2], _fc(1.2))
+    if TEACHER5:
+        hz = 0.1 * np.logaddexp(relL[:, 2] / 0.1, relR[:, 2] / 0.1)   # soft maximum of the two wrist heights
+        arm_up = _lp(hz, _fc(1.2))
+    else:
+        arm_up = _lp(rel[:, 2], _fc(1.2))
     side_act = _lp(np.sum(((wR[:, None] * rwr + (1 - wR[:, None]) * lwr) - pel)[:, :2] * u_ac, 1), 2.0)
 
     # J1: facing
@@ -109,19 +122,23 @@ def retarget(K, limits=True):
           - 12.0 * np.tanh(side_act / 0.3))                          # + side swing of the active hand
 
     # J2, J3: arm map + pelvis
-    tgt = C_ARM + ARM_K * np.stack([arm_fwd, arm_up], 1)
+    if TEACHER5:
+        tgt = np.stack([0.50 + ARM_K * arm_fwd - 0.4 * np.maximum(arm_up, 0.0), T5_Z0 + T5_GAIN * arm_up], 1)
+    else:
+        tgt = C_ARM + ARM_K * np.stack([arm_fwd, arm_up], 1)
     tgt[:, 0] += 0.12 * np.tanh(dep / 0.6)                          # dancer comes forward -> the arm reaches out
     soft = lambda x, lo, w: lo + w * np.log1p(np.exp((x - lo) / w))   # noqa: E731
-    tgt[:, 0] = soft(tgt[:, 0], 0.32, 0.04)
+    tgt[:, 0] = soft(tgt[:, 0], 0.18 if TEACHER5 else 0.32, 0.04)
     sh2 = np.array([0.0, robot.C1])
     dv = tgt - sh2
     dn = np.linalg.norm(dv, axis=1, keepdims=True)
-    dm = np.where(dn > 0.62, 0.62 + 0.14 * np.tanh((dn - 0.62) / 0.14), dn)
+    r0, rw = (0.72, 0.16) if TEACHER5 else (0.62, 0.14)
+    dm = np.where(dn > r0, r0 + rw * np.tanh((dn - r0) / rw), dn)
     tgt = sh2 + dv * np.maximum(dm, 0.30) / np.maximum(dn, 1e-6)
     arm = _arm_ik(tgt[::2])                                         # 30 fps
     pz = _lp(pel[:, 2], 2.0)
     drop = np.clip((np.percentile(pz, 95) - pz) / 0.5, 0.0, 1.2)
-    lean = 30.0 * drop + 0.4 * _lp(tilt, _fc(2.0)) + 8.0 * np.tanh(dep / 0.6)
+    lean = (T5_DROP if TEACHER5 else 30.0) * drop + 0.4 * _lp(tilt, _fc(2.0)) + 8.0 * np.tanh(dep / 0.6)
 
     asym = _lp(rwr[:, 2] - lwr[:, 2], _fc(2.0))
     hd = K[:, 0] - 0.5 * (K[:, 3] + K[:, 4])
