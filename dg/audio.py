@@ -33,8 +33,16 @@ FEAT_DIM = N_MEL + 12
 
 
 def ffmpeg_exe():
-    import imageio_ffmpeg
-    return imageio_ffmpeg.get_ffmpeg_exe()
+    """ffmpeg of the imageio-ffmpeg package (pip), else an ffmpeg on the PATH"""
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:                                   # noqa: BLE001
+        import shutil
+        exe = shutil.which("ffmpeg")
+        if exe is None:
+            raise RuntimeError("ffmpeg not found: pip install imageio-ffmpeg")
+        return exe
 
 
 def load_audio(path):
