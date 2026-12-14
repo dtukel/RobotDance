@@ -2,7 +2,8 @@
 
     py -3.12 generate.py <music-or-video file> [--seed 0] [--guidance 2.0] [--out results/<name>]
 
-Writes <out>/dance_joints_30Hz.csv (t, J1..J6 [deg], beat flag) and <out>/dance.json (for the viewer).
+Writes <out>/dance_joints_30Hz.csv (t, J1..J6 [deg], beat flag), <out>/dance_tcp_30Hz.csv (t, TCP X, Y, Z [mm] in the
+base frame, TCP speed [mm/s], beat flag; TCP = flange centre, no tool) and <out>/dance.json (for the viewer).
 The motion starts and ends at the home posture, keeps the RV-7FL range, the paper's speed/acceleration limits
 (Table 3) and the flange >= 0.15 m above the base plane. No robot program (DANCE.prg) is written.
 """
@@ -534,6 +535,10 @@ def save(res, out):
     beat[np.clip(np.round(b * res["fps"]).astype(int), 0, q.shape[0] - 1)] = 1
     np.savetxt(out / "dance_joints_30Hz.csv", np.column_stack([t, q, beat]), delimiter=",", fmt="%.4f",
                header="t_s,J1_deg,J2_deg,J3_deg,J4_deg,J5_deg,J6_deg,beat", comments="")
+    p = robot.flange_xyz(q) * 1000.0                    # TCP (flange centre, no tool) in the base frame [mm]
+    v = np.linalg.norm(np.gradient(p, 1.0 / res["fps"], axis=0), axis=1)
+    np.savetxt(out / "dance_tcp_30Hz.csv", np.column_stack([t, p, v, beat]), delimiter=",", fmt="%.4f",
+               header="t_s,X_mm,Y_mm,Z_mm,TCP_speed_mm_s,beat", comments="")
     (out / "dance.json").write_text(json.dumps(res), encoding="utf8")
     return out
 

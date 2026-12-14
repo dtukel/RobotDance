@@ -108,7 +108,7 @@ def run_job(jid, path, seed, guidance, beat=True, opts=None):
             res = G.generate(path, seed=seed, guidance=guidance, progress=prog, beat_layer_on=beat, **(opts or {}))
             out = G.save(res, RES / jid)
             J.update(state="done", msg="hazır", report=res["report"], result=f"/results/{jid}/dance.json",
-                     csv=f"/results/{jid}/dance_joints_30Hz.csv")
+                     csv=f"/results/{jid}/dance_joints_30Hz.csv", tcp=f"/results/{jid}/dance_tcp_30Hz.csv")
             (out / "source.txt").write_text(str(path), encoding="utf8")
     except Exception as e:                                   # noqa: BLE001
         J.update(state="error", msg=f"hata: {e}")

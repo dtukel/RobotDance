@@ -65,7 +65,7 @@ Python 3.12, CPU only (`pip install -r requirements.txt`; `ffmpeg` on the PATH f
 ```bash
 python build_dataset.py --out dataset_v5.npz --beat-fc 4.0 --teacher5   # teacher retargeting + music features
 python train.py --data dataset_v5.npz --streams 2              # 15 000 steps, about 2.4 h on four CPU threads
-python generate.py song.mp3 --seed 0 --guidance 2              # results/song_s0/dance_joints_30Hz.csv
+python generate.py song.mp3 --seed 0 --guidance 2              # results/song_s0/dance_joints_30Hz.csv, dance_tcp_30Hz.csv
 python app.py                                                  # local web interface
 python eval_paper.py --seeds 3                                 # numbers of Table IV
 python eval_structure.py                                       # numbers of Table VIII

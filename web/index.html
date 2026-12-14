@@ -32,7 +32,7 @@ video{max-width:480px;max-height:360px;background:#000;display:block}
 </div>
 <div class="bar"><button id="go" disabled data-i="play"></button><input type="range" id="sl" min="0" max="1" step="0.0005" value="0" style="width:420px"><span id="tm">0.0 s</span>
  <label><input type="checkbox" id="cad" checked> <span data-i="cad"></span></label><label><input type="checkbox" id="trail" checked> <span data-i="trail"></span></label>
- <a id="csv" href="#" style="display:none" data-i="csv"></a></div>
+ <a id="csv" href="#" style="display:none" data-i="csv"></a> <a id="tcp" href="#" style="display:none" data-i="tcp"></a></div>
 <div class="row">
  <div class="card" style="width:360px"><div class="lab" data-i="notes"></div>
   <div id="now" style="font-size:14px;line-height:1.5;background:#f4f7fb;border-radius:4px;padding:6px 8px;min-height:96px"></div>
@@ -56,7 +56,7 @@ tr:{title:'DansGenerator — müzikten RV-7FL dansı (AIST++ ile eğitilmiş dif
  layers:'Katmanlar:',cpg:'vuruş katmanı (CPG)',cpg_t:'Makaledeki CPG ritim osilatörü: model mekânı ve duruşu verir, CPG her vuruşta yaylanma, baş sallama ve vuruşta duran yana salınım ekler',
  choreo:'koreografi katmanları',choreo_t:'Kural katmanlarının hepsi: tutuşlar (vuruşta dur), nakarat tekrarı, motif ve gelişim, promenad dönüşü (yalnız bale), son poz; v6 (deneysel, makalede yok): adlandırılmış figürler (yan adım, tekme, Paso, Samba, Vals, Jive, buz dansı twizzle, adım dizileri) ve seyirciye dönüş (J1). Kapalıysa yalnız model (+ vuruş katmanı).',
  style:'dans türü',style_t:'Bale: vuruşta J2/J3 yaylanması ve J5 baş sallaması yok, yana salınım ölçüde bir, duruş daha akıcı; promenad dönüşü yalnız balede. Otomatik: AIST Ballet Jazz ya da adında bale geçen dosyalar bale sayılır.',
- st_auto:'otomatik',st_ballet:'bale',st_other:'diğer (sokak dansı vb.)',play:'▶ Oynat',pause:'❚❚ Durdur',cad:'CAD modeli',trail:'TCP izi',csv:'eklem yörüngesi (CSV, 30 Hz)',
+ st_auto:'otomatik',st_ballet:'bale',st_other:'diğer (sokak dansı vb.)',play:'▶ Oynat',pause:'❚❚ Durdur',cad:'CAD modeli',trail:'TCP izi',csv:'eklem yörüngesi (CSV, 30 Hz)',tcp:'TCP yolu (CSV, 30 Hz)',
  notes:'Açıklamalar',music:'Müzik',report:'Üretim raporu',history:'Önceki üretimler',human:'İnsan dansçı (AIST++ 3B iskelet, aynı müzik)',dancer_first:'(önce bir AIST şarkısı üret)',
  robot:'RV-7FL (üretilen hareket · sürükleyerek döndür)',plot:'Eklem açıları [°] (ince çizgiler: vuruşlar, kesikli: müzikte bölüm değişimi)',
  foot:'Model yalnız AIST++ dansları (3B iskelet, CC BY 4.0) ve AIST Dance DB müzikleriyle eğitildi; dans robot eklemlerine öğretmen eşlemesiyle aktarıldı. Üretilen hareket RV-7FL eklem aralığında, makaledeki hız/ivme sınırlarında (Tablo 3) ve flanş tabandan ≥ 0,15 m yukarıda tutulur. Robot programı (DANCE.prg) yazılmaz. Seçilen dosyalar yalnızca bu bilgisayarda kalır.',
@@ -79,7 +79,7 @@ en:{title:'DansGenerator — RV-7FL dance from music (diffusion model trained on
  layers:'Layers:',cpg:'beat layer (CPG)',cpg_t:'The CPG rhythm oscillator of the paper: the model gives the space and posture, the CPG adds a bounce and a head nod on every beat and a side sway that stops on the beat',
  choreo:'choreographic layers',choreo_t:'All rule layers: holds (stop on the beat), chorus repeat, motif and development, promenade turn (ballet only), final pose; v6 (experimental, not in the paper): named figures (grapevine, kick, Paso, Samba, Waltz, Jive, ice-dance twizzle, step sequences) and facing the audience (J1). Off: the model alone (+ beat layer).',
  style:'dance style',style_t:'Ballet: no J2/J3 bounce and no J5 nod on the beat, side sway once per bar, smoother posture; promenade turn only in ballet. Auto: AIST Ballet Jazz or files with ballet in the name count as ballet.',
- st_auto:'auto',st_ballet:'ballet',st_other:'other (street dance etc.)',play:'▶ Play',pause:'❚❚ Pause',cad:'CAD model',trail:'TCP trace',csv:'joint trajectory (CSV, 30 Hz)',
+ st_auto:'auto',st_ballet:'ballet',st_other:'other (street dance etc.)',play:'▶ Play',pause:'❚❚ Pause',cad:'CAD model',trail:'TCP trace',csv:'joint trajectory (CSV, 30 Hz)',tcp:'TCP path (CSV, 30 Hz)',
  notes:'Notes',music:'Music',report:'Generation report',history:'Previous generations',human:'Human dancer (AIST++ 3-D skeleton, same music)',dancer_first:'(generate an AIST song first)',
  robot:'RV-7FL (generated motion · drag to rotate)',plot:'Joint angles [°] (thin lines: beats, dashed: section change in the music)',
  foot:'The model was trained only on AIST++ dances (3-D skeletons, CC BY 4.0) and AIST Dance DB music; the dance is transferred to the robot joints by the teacher mapping. The generated motion stays within the RV-7FL joint ranges, the speed/acceleration limits of the paper (Table 3), and the flange ≥ 0.15 m above the base. No robot program (DANCE.prg) is written. Chosen files stay on this computer.',
@@ -319,7 +319,7 @@ function openJob(j){stop();tP=0;fetch(j.result,{cache:'no-store'}).then(r=>r.jso
  med.onplay=()=>{if(!playing){playing=true;$('go').textContent=T('pause');loop();}};med.onpause=()=>{if(playing){playing=false;tP=med.currentTime;$('go').textContent=T('play');}};
  med.onseeked=()=>{if(!playing){tP=med.currentTime;draw(tP);}};
  $('media').appendChild(med);fillReport();
- $('csv').href=j.csv;$('csv').style.display='';$('go').disabled=false;draw(0);});}
+ $('csv').href=j.csv;$('csv').style.display='';if(j.tcp){$('tcp').href=j.tcp;$('tcp').style.display='';}$('go').disabled=false;draw(0);});}
 function setLang(l){LANG=l==='en'?'en':'tr';localStorage.setItem('dg_lang',LANG);applyLang();fillEx();fillDancers();hist();fillReport();about(J);
  if(NOTTRAINED)$('err').textContent=T('not_trained');if(D)draw(now());else{notes(0);drawHuman(0);}}
 $('lang').onchange=()=>setLang($('lang').value);applyLang();
