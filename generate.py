@@ -574,16 +574,19 @@ def main():
     ap.add_argument("--steps", type=int, default=40)
     ap.add_argument("--out", default=None)
     ap.add_argument("--no-beat", action="store_true", help="without the CPG beat layer (model only)")
+    ap.add_argument("--stage", action="store_true", help="use the whole stage: J1 turns to every part of the audience")
+    ap.add_argument("--figures", action="store_true", help="named dance figures (grapevine, kick, ...)")
     a = ap.parse_args()
     res = generate(a.file, a.seed, a.guidance, a.steps, progress=lambda m: print(msg_en(m), flush=True),
-                   beat_layer_on=not a.no_beat)
+                   beat_layer_on=not a.no_beat, stage=a.stage, figures=a.figures)
     res["report"] = report_en(res["report"])
     out = save(res, a.out or HERE / "results" / f"{Path(a.file).stem}_s{a.seed}")
     r = res["report"]
     print(f"style {r['style']}, tempo {r['bpm']} BPM, {r['duration_s']} s, seed {r['seed']}, beat lock {r['beat_lock2']}, "
           f"mean joint speed {r['mean_speed_deg_s']} deg/s, within joint ranges: {'yes' if r['in_range'] else 'NO'}")
     print(f"sections at {r['sections_s']} s; {len(r['repeats'])} repeated passage(s); {r['holds']} holds; "
-          f"{len(r['motifs'])} motif developments; {len(r['turns_s'])} turn(s)")
+          f"{len(r['motifs'])} motif developments; {len(r['turns_s'])} turn(s); {len(r['stage_turns'])} stage facing(s); "
+          f"{len(r['figures'])} figure(s); J1 range {r['j1_range_deg']} deg")
     print("written", out)
 
 

@@ -2,6 +2,9 @@
 not Mitsubishi CAD data), a short TCP trace, and the beats.
 
     python examples/render_video.py results/test_s0/dance.json music.wav results/test_s0/dance.mp4 [--fps 30] [--size 720]
+
+--mesh cad/local/rv7fl_mesh.js draws the real robot shape built locally by cad/make_cad_mesh.py from Mitsubishi's CAD
+data that you downloaded yourself (check Mitsubishi's terms of use before you publish such a video).
 """
 import argparse
 import json
@@ -78,11 +81,13 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--size", type=int, default=720)
+    ap.add_argument("--mesh", default=str(ROOT / "web" / "rv7fl_simple_mesh.js"), help="robot shapes (JS file of the viewer)")
     a = ap.parse_args()
     D = json.loads(Path(a.dance).read_text(encoding="utf8"))
     q, fs, chain = np.asarray(D["q"], float), float(D["fps"]), D["chain"]
     beats = np.asarray(D["beats"], float)
-    mesh = load_mesh()
+    mesh = load_mesh(Path(a.mesh))
+    cad = "simple" not in Path(a.mesh).name
     n = int(len(q) / fs * a.fps)
     t = np.arange(n) / a.fps
     qi = np.stack([np.interp(t * fs, np.arange(len(q)), q[:, j]) for j in range(q.shape[1])], 1)
@@ -106,8 +111,8 @@ def main():
     ax.add_collection(robot)
     title = ax.text(0.03, 0.96, "", transform=ax.transAxes, fontsize=12, va="top", family="monospace")
     dot = ax.scatter([0.9], [0.93], s=260, c="#d62728", transform=ax.transAxes, zorder=3)
-    ax.text(0.03, 0.03, "simplified RV-7FL-like model (not Mitsubishi CAD)", transform=ax.transAxes, fontsize=8,
-            color="#888888")
+    ax.text(0.03, 0.03, "RV-7FL shape from Mitsubishi Electric CAD data" if cad else
+            "simplified RV-7FL-like model (not Mitsubishi CAD)", transform=ax.transAxes, fontsize=8, color="#888888")
     fig.canvas.draw()
 
     cmd = [ffmpeg_exe(), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{px}x{px}",

@@ -34,7 +34,7 @@ generated. Check any trajectory in the robot maker's simulator before using it o
 python examples/make_test_music.py test_music_120bpm.wav      # synthetic test music, free of copyright
 python examples/make_test_music.py hiphop.wav --style hiphop       # synthetic hip-hop
 python examples/make_test_music.py ballet_waltz.wav --style ballet   # synthetic ballet waltz
-python generate.py test_music_120bpm.wav --seed 0 --out results/test_s0
+python generate.py test_music_120bpm.wav --seed 0 --out results/test_s0          # add --stage: use the whole stage (J1)
 python examples/render_video.py results/test_s0/dance.json test_music_120bpm.wav results/test_s0/dance.mp4
 ```
 
