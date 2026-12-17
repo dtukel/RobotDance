@@ -21,6 +21,14 @@ use the whole stage (`--stage`), the ballet waltz gets the ballet style with pro
 With the AIST++ data on your computer, `reproduce/render_follow_video.py` also makes a video of a real AIST++ dancer
 (3-D skeleton) next to the robot following the same dance through the teacher mapping of the paper; its sound is a
 drum track on the beats of the original song, so no AIST music is used.
+
+| Pop | Middle Hip-hop | Ballet Jazz |
+|---|---|---|
+| ![AIST++ pop dancer and the robot](examples/videos/aist_follow_pop.gif) | ![AIST++ hip-hop dancer and the robot](examples/videos/aist_follow_hiphop.gif) | ![AIST++ ballet jazz dancer and the robot](examples/videos/aist_follow_balletjazz.gif) |
+| [full video with sound](https://github.com/dtukel/RobotDance/blob/main/examples/videos/aist_follow_pop.mp4) | [full video with sound](https://github.com/dtukel/RobotDance/blob/main/examples/videos/aist_follow_hiphop.mp4) | [full video with sound](https://github.com/dtukel/RobotDance/blob/main/examples/videos/aist_follow_balletjazz.mp4) |
+
+Dancers: AIST++ (Li et al. 2021, CC BY 4.0), sequences gPO_sFM_cAll_d10_mPO1_ch02, gMH_sFM_cAll_d22_mMH0_ch01 and
+gJB_sFM_cAll_d07_mJB0_ch01; simplified robot model.
 **While following the dancer, the robot trajectory stays within the RV-7FL joint ranges (with a 2° margin), at most 97%
 of the speed limits and 95% of the acceleration limits of the paper, with the flange at least 0.15 m above the base
 plane.** Jerk is not limited: the speed/acceleration filter may switch the acceleration from one 30 Hz sample to the next.
