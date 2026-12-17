@@ -449,7 +449,8 @@ def postprocess(q_in, home, fs=audio.FPS, t_in=1.5, t_out=1.5, beat=None, music=
 
 
 def generate(path, seed=0, guidance=2.0, steps=40, progress=None, beat_layer_on=True, holds=True, chorus=True,
-             final_pose=True, motifs=True, turns=True, style="auto", figures=False, showcase=False, stage=False, sampling="standard"):
+             final_pose=True, motifs=True, turns=True, style="auto", figures=False, showcase=False, stage=False, sampling="standard",
+             lead_ms=0.0):
     t0 = time.time()
     if progress:
         progress("müzik okunuyor ve vuruşlar bulunuyor")
@@ -510,6 +511,9 @@ def generate(path, seed=0, guidance=2.0, steps=40, progress=None, beat_layer_on=
         q = postprocess(q.astype(float), home, beat=bt, music=d, holds=hw, turns=tw, style=style, figs=figs)
     fs = audio.FPS
     t = np.arange(q.shape[0]) / fs
+    if lead_ms:                      # whole dance lead_ms earlier: the accents read better as "on" the beat to the
+        ts = t + lead_ms / 1000.0    # eye; a time shift keeps every speed/acceleration limit (0 in the paper)
+        q = np.stack([np.interp(ts, t, q[:, j]) for j in range(q.shape[1])], 1)
     beats = d["beats"][(d["beats"] > d["music_on"] + 1.5) & (d["beats"] < d["music_off"] - 1.5)]
     kin = mins(t, joint_speed(q, fs), fs)
     mv = re.search(r"_v(\d+)", str(C.get("data", "")))      # model version = training data version (v5 = v4 net + teacher v5)
@@ -520,7 +524,7 @@ def generate(path, seed=0, guidance=2.0, steps=40, progress=None, beat_layer_on=
                j1_range_deg=[round(float(q[:, 0].min())), round(float(q[:, 0].max()))],
                music_s=[round(d["music_on"], 2), round(d["music_off"], 2)],
                sections_s=d.get("sections", []), **robot.check(q, 1 / fs),
-               compute_s=round(time.time() - t0, 1))
+               lead_ms=float(lead_ms), compute_s=round(time.time() - t0, 1))
     return dict(fps=fs, q=np.round(q, 3).tolist(), beats=np.round(d["beats"], 3).tolist(), home=home.tolist(),
                 chain=robot.CHAIN, report=rep)
 
@@ -576,9 +580,11 @@ def main():
     ap.add_argument("--no-beat", action="store_true", help="without the CPG beat layer (model only)")
     ap.add_argument("--stage", action="store_true", help="use the whole stage: J1 turns to every part of the audience")
     ap.add_argument("--figures", action="store_true", help="named dance figures (grapevine, kick, ...)")
+    ap.add_argument("--lead-ms", type=float, default=0.0,
+                    help="move the whole dance this many ms earlier (e.g. 120: accents look on the beat; 0 in the paper)")
     a = ap.parse_args()
     res = generate(a.file, a.seed, a.guidance, a.steps, progress=lambda m: print(msg_en(m), flush=True),
-                   beat_layer_on=not a.no_beat, stage=a.stage, figures=a.figures)
+                   beat_layer_on=not a.no_beat, stage=a.stage, figures=a.figures, lead_ms=a.lead_ms)
     res["report"] = report_en(res["report"])
     out = save(res, a.out or HERE / "results" / f"{Path(a.file).stem}_s{a.seed}")
     r = res["report"]

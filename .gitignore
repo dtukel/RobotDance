@@ -17,3 +17,5 @@ cad/local/
 !web/rv7fl_simple_mesh.js
 *.stp
 *.step
+# example videos of the simplified robot (synthetic music, no CAD data)
+!examples/videos/*.mp4

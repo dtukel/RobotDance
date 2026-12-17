@@ -81,6 +81,9 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--fps", type=int, default=30)
     ap.add_argument("--size", type=int, default=720)
+    ap.add_argument("--shift-ms", type=float, default=0.0, help="show the motion this much earlier (+) or later (-)")
+    ap.add_argument("--t0", type=float, default=0.0, help="start of the clip [s]")
+    ap.add_argument("--t1", type=float, default=None, help="end of the clip [s] (default: end of the dance)")
     ap.add_argument("--mesh", default=str(ROOT / "web" / "rv7fl_simple_mesh.js"), help="robot shapes (JS file of the viewer)")
     a = ap.parse_args()
     D = json.loads(Path(a.dance).read_text(encoding="utf8"))
@@ -88,9 +91,11 @@ def main():
     beats = np.asarray(D["beats"], float)
     mesh = load_mesh(Path(a.mesh))
     cad = "simple" not in Path(a.mesh).name
-    n = int(len(q) / fs * a.fps)
-    t = np.arange(n) / a.fps
-    qi = np.stack([np.interp(t * fs, np.arange(len(q)), q[:, j]) for j in range(q.shape[1])], 1)
+    t_end = len(q) / fs + 0.5 if a.t1 is None else a.t1           # + 0.5 s at rest at the end
+    n = int((t_end - a.t0) * a.fps)
+    t = a.t0 + np.arange(n) / a.fps
+    ts = t + a.shift_ms / 1000.0                                  # time of the motion shown in each frame
+    qi = np.stack([np.interp(ts * fs, np.arange(len(q)), q[:, j]) for j in range(q.shape[1])], 1)
     tcp = np.array([link_frames(chain, x)[1] for x in qi])
 
     px = a.size
@@ -116,8 +121,10 @@ def main():
     fig.canvas.draw()
 
     cmd = [ffmpeg_exe(), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{px}x{px}",
-           "-r", str(a.fps), "-i", "-", "-i", str(a.music), "-map", "0:v", "-map", "1:a", "-c:v", "libx264",
-           "-pix_fmt", "yuv420p", "-crf", "23", "-c:a", "aac", "-b:a", "128k", "-shortest", str(a.out)]
+           "-r", str(a.fps), "-i", "-", "-ss", f"{a.t0:.3f}", "-i", str(a.music), "-map", "0:v", "-map", "1:a", "-c:v", "libx264",
+           "-pix_fmt", "yuv420p", "-crf", "23", "-af", "apad", "-c:a", "aac", "-ar", "44100", "-ac", "2", "-b:a", "160k",
+           "-t", f"{n / a.fps:.3f}", "-movflags", "+faststart", str(a.out)]
+    # the video runs to the end of the dance (final pose and return home after the music; silence is padded)
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     L = int(1.0 * a.fps)                                          # 1 s TCP trace
     for k in range(n):
