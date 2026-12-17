@@ -18,6 +18,10 @@ Example videos with sound (synthetic, copyright-free test music; simplified robo
 [ballet waltz](examples/videos/robot_dance_ballet.mp4). They are made by `./run` (see below); the pop and hip-hop dances
 use the whole stage (`--stage`), the ballet waltz gets the ballet style with promenade turns.
 
+With the AIST++ data on your computer, `reproduce/render_follow_video.py` also makes a video of a real AIST++ dancer
+(3-D skeleton) next to the robot following the same dance through the teacher mapping of the paper; its sound is a
+drum track on the beats of the original song, so no AIST music is used.
+
 ## Quick start (Windows)
 
 1. Install Python 3.12 (https://www.python.org). The packages below include an ffmpeg build (`imageio-ffmpeg`).
@@ -77,7 +81,7 @@ converted shapes are Mitsubishi's: they are ignored by git and must not be redis
 | `dg/` | Music features and beat tracker, diffusion model, robot kinematics and limit filter, choreographic layers |
 | `run`, `examples/` | Command-line demo and Code Ocean entry point; synthetic test music; video of a dance; example videos |
 | `cad/` | Simplified robot shapes; converter for your own Mitsubishi CAD download |
-| `reproduce/` | Training and evaluation code of the paper (needs the AIST++ data; see `reproduce/README.md`) |
+| `reproduce/` | Training and evaluation code of the paper; `render_follow_video.py`: video of an AIST++ dancer and the robot following it through the teacher mapping (needs the AIST++ data; see `reproduce/README.md`) |
 
 ## Model and data licences
 
