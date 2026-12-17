@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Code Ocean entry point (also works on any Linux/macOS shell from the repository root):
-# makes two pieces of synthetic test music (pop, ballet waltz) and generates dances for them with the trained model.
+# makes three pieces of synthetic test music (pop, hip-hop, ballet waltz) and generates one dance for each with the
+# trained model.
 # Outputs in <results>: the music (WAV) and one folder per dance with the joint trajectory and the TCP path (CSV,
 # 30 Hz), all data and the report (dance.json), and dance.mp4: the robot dancing to the music.
 set -euo pipefail
@@ -14,7 +15,8 @@ dance () {   # music file, seed, output folder
 }
 
 python -u examples/make_test_music.py "$RES/test_music_pop_120bpm.wav" --style pop --bpm 120
+python -u examples/make_test_music.py "$RES/test_music_hiphop_92bpm.wav" --style hiphop --bpm 92
 python -u examples/make_test_music.py "$RES/test_music_ballet_waltz_138bpm.wav" --style ballet --bpm 138
 dance "$RES/test_music_pop_120bpm.wav" 0 "$RES/pop_s0"
-dance "$RES/test_music_pop_120bpm.wav" 1 "$RES/pop_s1"
+dance "$RES/test_music_hiphop_92bpm.wav" 0 "$RES/hiphop_s0"
 dance "$RES/test_music_ballet_waltz_138bpm.wav" 0 "$RES/ballet_s0"

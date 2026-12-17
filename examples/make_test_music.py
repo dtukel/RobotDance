@@ -2,10 +2,13 @@
 
     python examples/make_test_music.py [out.wav] [--bpm 120] [--seed 0]              # pop: drums, bass, chords
     python examples/make_test_music.py ballet_waltz.wav --style ballet [--bpm 138]  # ballet waltz, no drums
+    python examples/make_test_music.py hiphop.wav --style hiphop [--bpm 92]         # hip-hop: swung drums, sub bass
 
 pop, bars of 4 beats: intro 4 | verse 8 | chorus 8 | verse 8 | chorus 8 | outro 2.
 ballet waltz, bars of 3 beats: intro 4 | A 16 | B 16 | A 16 | coda 4; bass on beat 1, chords on beats 2 and 3, a
 legato melody with vibrato. Put "ballet" in the file name: the generator then picks its ballet style by itself.
+hip-hop, bars of 4 beats: intro 4 | verse 8 | hook 8 | verse 8 | hook 8 | outro 2; boom-bap drums with swung
+sixteenths, sub bass, minor chord stabs (a brighter lead in the hook).
 """
 import argparse
 import wave
@@ -131,15 +134,59 @@ def make_ballet(bpm=138.0, seed=0):
     return (0.9 * y / np.max(np.abs(y))).astype(np.float32)
 
 
+def make_hiphop(bpm=92.0, seed=0):
+    rng = np.random.default_rng(seed)
+    beat = 60.0 / bpm
+    hz = lambda m: 440.0 * 2 ** ((m - 69) / 12)                    # noqa: E731
+    form = [("intro", 4), ("verse", 8), ("hook", 8), ("verse", 8), ("hook", 8), ("outro", 2)]
+    roots = [45, 45, 41, 43]                                       # A minor - A minor - F - G
+    nbars = sum(n for _, n in form)
+    N = int((nbars * 4 * beat + 1.5) * FS)
+    y = np.zeros(N)
+    sw = 0.62                                                      # swing: second sixteenth of each pair late
+
+    def add(t, x, g):
+        s = int(t * FS)
+        L = min(len(x), N - s)
+        y[s:s + L] += g * x[:L]
+    bar = 0
+    for part, nb in form:
+        loud = {"intro": 0.55, "verse": 0.85, "hook": 1.0, "outro": 0.6}[part]
+        for b in range(nb):
+            t0 = bar * 4 * beat
+            r = roots[b % 4]
+            for k in range(16):                                    # sixteenths, swung in pairs
+                tk = t0 + (k // 2) * beat / 2 + (k % 2) * sw * beat / 2
+                if part != "intro" and k in (0, 7, 10) or (part == "hook" and k == 14):
+                    add(tk, kick(int(0.4 * FS)), 1.0 * loud)
+                if part != "intro" and k in (4, 12):
+                    add(tk, snare(int(0.25 * FS), rng), 0.7 * loud)
+                if k % 2 == 0 or part == "hook":
+                    add(tk, hat(int(0.04 * FS), rng), (0.16 if k % 4 == 0 else 0.10) * loud)
+            if part != "intro":                                    # sub bass following the kick
+                for k, L in ((0, 1.4), (7, 0.5), (10, 1.2)):
+                    tk = t0 + (k // 2) * beat / 2 + (k % 2) * sw * beat / 2
+                    add(tk, tone(hz(r - 12), int(L * beat * FS), 0.6), 0.5 * loud)
+            for k in (2, 6):                                       # minor chord stabs on the off-beats
+                tk = t0 + k * beat / 2
+                st = sum(tone(hz(m), int(0.3 * beat * FS), 0.12) for m in (r + 12, r + 15, r + 19)) / 3
+                add(tk, st, 0.25 * loud)
+            if part == "hook":                                     # lead riff in the hook
+                for k, m in enumerate((r + 24, r + 27, r + 31, r + 27)):
+                    add(t0 + k * beat, note(hz(m), int(0.8 * beat * FS), vib=False), 0.18)
+            bar += 1
+    return (0.9 * y / np.max(np.abs(y))).astype(np.float32)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out", nargs="?", default="test_music_120bpm.wav")
-    ap.add_argument("--style", choices=("pop", "ballet"), default="pop")
-    ap.add_argument("--bpm", type=float, default=None, help="default 120 (pop), 138 (ballet waltz)")
+    ap.add_argument("--style", choices=("pop", "hiphop", "ballet"), default="pop")
+    ap.add_argument("--bpm", type=float, default=None, help="default 120 (pop), 92 (hip-hop), 138 (ballet waltz)")
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
-    bpm = a.bpm or (138.0 if a.style == "ballet" else 120.0)
-    y = make_ballet(bpm, a.seed) if a.style == "ballet" else make(bpm, a.seed)
+    bpm = a.bpm or dict(pop=120.0, hiphop=92.0, ballet=138.0)[a.style]
+    y = dict(pop=make, hiphop=make_hiphop, ballet=make_ballet)[a.style](bpm, a.seed)
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(out), "wb") as w:

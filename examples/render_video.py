@@ -127,7 +127,7 @@ def main():
             trail.set_color([(0.12, 0.47, 0.71, (i + 1) / len(seg)) for i in range(len(seg) - 1)])
         nb = np.min(np.abs(beats - t[k])) if len(beats) else 1.0
         dot.set_alpha(float(np.clip(1.0 - nb / 0.12, 0.08, 1.0)))
-        title.set_text(f"t = {t[k]:5.1f} s   J = [{', '.join(f'{v:4.0f}' for v in qi[k])}] deg")
+        title.set_text(f"t = {t[k]:5.1f} s   J = [{', '.join(f'{int(round(v)):4d}' for v in qi[k])}] deg")
         fig.canvas.draw()
         proc.stdin.write(np.asarray(fig.canvas.buffer_rgba()).tobytes())
         if k % (10 * a.fps) == 0:

@@ -32,13 +32,14 @@ generated. Check any trajectory in the robot maker's simulator before using it o
 
 ```
 python examples/make_test_music.py test_music_120bpm.wav      # synthetic test music, free of copyright
+python examples/make_test_music.py hiphop.wav --style hiphop       # synthetic hip-hop
 python examples/make_test_music.py ballet_waltz.wav --style ballet   # synthetic ballet waltz
 python generate.py test_music_120bpm.wav --seed 0 --out results/test_s0
 python examples/render_video.py results/test_s0/dance.json test_music_120bpm.wav results/test_s0/dance.mp4
 ```
 
-`./run` does these steps for a pop piece (two seeds) and a ballet waltz (`--style ballet`; the word "ballet" in the
-file name selects the ballet style of the generator) and writes everything to `../results` (or `$RESULTS_DIR`),
+`./run` does these steps for a pop piece, a hip-hop piece (`--style hiphop`) and a ballet waltz (`--style ballet`;
+the word "ballet" in the file name selects the ballet style of the generator) and writes everything to `../results` (or `$RESULTS_DIR`),
 including a video `dance.mp4` of the simplified robot dancing to the music. It is the entry point of the Code Ocean capsule (PyTorch
 starter environment with Python 3.12, plus `scipy`, `imageio-ffmpeg` and `matplotlib` from pip). The test music has a verse-chorus form, so the beat tracker, the section detection
 and the chorus repetition can all be seen at work.
